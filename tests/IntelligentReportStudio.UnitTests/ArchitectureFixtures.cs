@@ -8,8 +8,8 @@ namespace IntelligentReportStudio.Models.Input.ArchitectureFixtures
 {
     using IntelligentReportStudio.Services.ArchitectureFixtures;
 
-    internal sealed class AllowedInput { public string Value { get; set; } = ""; }
-    internal sealed class ForbiddenField { private Service? value; }
+    internal sealed class AllowedInput { public List<string> Values { get; } = new(); }
+    internal sealed class ForbiddenField { public Service? Value; }
     internal sealed class ForbiddenSignature { public Service? Run() => null; }
     internal sealed class ForbiddenGeneric { public List<Service> Values { get; } = new(); }
     internal sealed class ForbiddenInterface : IPort { }

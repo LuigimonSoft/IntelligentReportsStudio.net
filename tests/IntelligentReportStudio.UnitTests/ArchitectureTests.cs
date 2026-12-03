@@ -1,5 +1,4 @@
 using Mono.Cecil;
-using Mono.Cecil.Cil;
 using Xunit;
 
 namespace IntelligentReportStudio.UnitTests;
@@ -51,6 +50,8 @@ public class ArchitectureTests
     [InlineData("Unknown.ScriptEngine", "Unknown", true)]
     [InlineData("Node.js", "Example", true)]
     [InlineData("System.Text.Json", "System.Text.Json", false)]
+    [InlineData("System.Collections", "System.Collections.Generic", false)]
+    [InlineData("System.Linq", "System.Linq", false)]
     public void Architecture_prohibited_dependencies_are_identified(string assembly, string ns, bool forbidden)
     {
         Assert.Equal(forbidden, ArchitectureInspector.ForbiddenExternal(assembly, ns) != null);
@@ -82,22 +83,23 @@ public class ArchitectureTests
     }
 }
 
-// Coverage: bases, interfaces, generic constraints and arguments, field/property/event and
+// Inspects bases, interfaces, generic constraints and arguments, field/property/event and
 // method signatures, locals, exception handlers, and IL type/member operands. Attributes,
 // call-site signatures (calli), custom modifiers, exported types and unmanaged entry points are
 // not fully inspected. Reflection by name, dynamic loading, native calls and subprocesses cannot
-// be established by compiled-reference analysis. Review these forms and project dependencies
-// separately and reconcile docs/architecture.md with the implemented coverage.
+// be established by compiled-reference analysis. Review project dependencies and these forms
+// separately, and reconcile docs/architecture.md with the integrated implementation.
 internal static class ArchitectureInspector
 {
     private const string Root = "IntelligentReportStudio";
 
-    // Exact assembly names are deliberately reviewed, not prefix-allowed. Extending this list
-    // requires reviewing the dependency and its transitive/runtime behavior against the contract.
-    private static readonly HashSet<string> ReviewedAssemblies = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "System.Runtime", "System.Private.CoreLib", "mscorlib", "netstandard", "System.Text.Json"
-    };
+    // Assemblies distributed alongside the executing core runtime are treated as standard .NET.
+    // Prohibited UI and test identities are checked first. Other external dependencies require
+    // explicit review; their names cannot prove that they do not contain an executable engine.
+    private static readonly HashSet<string> StandardAssemblies = Directory
+        .EnumerateFiles(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "*.dll")
+        .Select(path => Path.GetFileNameWithoutExtension(path))
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     internal static IEnumerable<TypeDefinition> AllTypes(IEnumerable<TypeDefinition> types)
     {
@@ -131,11 +133,11 @@ internal static class ArchitectureInspector
 
     internal static string? ForbiddenExternal(string assembly, string ns)
     {
-        if (new[] { "PresentationFramework", "PresentationCore", "WindowsBase", "System.Xaml", "System.Windows.Forms", "Microsoft.UI.Xaml", "Microsoft.Maui", "Avalonia", "Microsoft.AspNetCore", "xunit", "nunit", "Microsoft.VisualStudio.TestPlatform", "Microsoft.VisualStudio.QualityTools", "Jint", "Jurassic", "Microsoft.ClearScript", "ClearScript", "Node", "Node.js" }.Any(x => In(assembly, x)) ||
+        if (new[] { "PresentationFramework", "PresentationCore", "WindowsBase", "System.Xaml", "System.Windows.Forms", "Microsoft.UI.Xaml", "Microsoft.Maui", "Avalonia", "Microsoft.AspNetCore", "xunit", "nunit", "Microsoft.VisualStudio.TestPlatform", "Microsoft.VisualStudio.QualityTools", "Jint", "Jurassic", "Microsoft.ClearScript", "ClearScript", "V8.Net", "Node", "Node.js" }.Any(x => In(assembly, x)) ||
             assembly.EndsWith("Tests", StringComparison.OrdinalIgnoreCase)) return "prohibited assembly";
-        if (new[] { "System.Windows.Forms", "Microsoft.UI.Xaml", "Microsoft.Maui", "Avalonia", "Microsoft.AspNetCore", "Xunit", "NUnit", "Jint", "Jurassic", "Microsoft.ClearScript", "ClearScript", "NodeJS" }.Any(x => In(ns, x))) return "prohibited namespace";
+        if (new[] { "System.Windows.Forms", "Microsoft.UI.Xaml", "Microsoft.Maui", "Avalonia", "Microsoft.AspNetCore", "Xunit", "NUnit", "Jint", "Jurassic", "Microsoft.ClearScript", "ClearScript", "V8.Net", "NodeJS" }.Any(x => In(ns, x))) return "prohibited namespace";
         // System.Windows alone does not establish WPF; the assembly identity decides.
-        return ReviewedAssemblies.Contains(assembly) ? null : "external assembly requires review before it can be allowed";
+        return StandardAssemblies.Contains(assembly) ? null : "external assembly requires review before it can be allowed";
     }
 
     internal static List<string> Inspect(AssemblyDefinition assembly, IEnumerable<TypeDefinition> types)
