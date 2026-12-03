@@ -2,33 +2,33 @@
 
 ## Status
 
-The solution currently contains a library, an example placeholder, and test projects. `IntelligentReportStudio.LibraryInfo` identifies the library; it is not a report engine. The layer boundaries below are the contract for future implementation. The architecture checker is a separate activity and is not present in the supplied candidate. Its implementation, coverage, and negative verification must be reviewed against this contract when integrated.
+The production library currently exposes `IntelligentReportStudio.LibraryInfo`; the example and the layer directories are placeholders. The boundaries below establish the contract for future work. Report loading, validation, typed data, relations, expressions, layout, PDF generation and the AWB example are not implemented. No TypeScript compatibility has been established. Proposed API types are not existing capabilities. A future feature whose absence could affect output must report a descriptive error rather than silently produce an incomplete PDF.
 
-Report definition loading, validation, typed data, relations, expressions, layout, PDF generation, and the AWB example are not implemented. No TypeScript compatibility has been established. Proposed API names and future behavior in the design are not existing capabilities. When implemented, a feature whose absence could affect output must report a descriptive error rather than silently produce an incomplete PDF.
+The architecture checker is owned by the separate architecture-test activity. Its source is not present in this candidate, so this document specifies the mapping and checks to coordinate with that activity; it does not assert that they are implemented or have passed. The previous checker review identified unbounded recursion through generic constraints and an incomplete fixed-name JavaScript engine list. Both require repair and verification in that activity. The recorded passing fixture test for an earlier checker candidate does not establish that its production and prohibited-dependency tests passed, or that this candidate is enforced.
 
 ## Responsibilities and dependency directions
 
-All layers currently belong to the `IntelligentReportStudio` production assembly. An arrow means a source type may depend on a target type; it does not require that dependency to exist.
+All layers currently belong to the `IntelligentReportStudio` production assembly. An arrow means that a source type may depend on a target type; it does not require such a dependency.
 
 | Source | Responsibility | Permitted production dependencies |
 | --- | --- | --- |
-| Application | Public entry points, use-case coordination, and composition of services with repository adapters. | Application, Services, Repository, Models.Input, Models.Output |
-| Services | Report-processing rules and ports needed by those rules, including validation, relations, expressions, planning, and rendering as these are implemented. | Services, Models.Input, Models.Output |
-| Repository | File, resource, and output adapters; implements ports owned by Services. | Repository, Services, Models.Input, Models.Output |
-| Models.Input | Definitions, supplied data, parameters, and other input-side contracts. | Models.Input |
+| Application | Public entry points, use-case coordination and composition of services with repository adapters. | Application, Services, Repository, Models.Input, Models.Output |
+| Services | Report-processing rules and the ports needed by those rules. | Services, Models.Input, Models.Output |
+| Repository | File, resource and output adapters; implements ports owned by Services. | Repository, Services, Models.Input, Models.Output |
+| Models.Input | Definitions, caller-supplied data, parameters and other input-side contracts. | Models.Input |
 | Models.Output | Results and output-side contracts. | Models.Output |
 
-Same-layer dependencies are permitted. Models must not depend on Application, Services, or Repository. Services must not depend on Application or Repository. Repository must not depend on Application. Input and output models must not depend on one another. Standard .NET dependencies are allowed subject to the prohibited dependencies below.
+Same-layer dependencies are permitted. Models must not depend on Application, Services or Repository. Services must not depend on Application or Repository. Repository must not depend on Application. Models.Input and Models.Output must not depend on one another. Standard .NET dependencies are permitted subject to the restrictions below.
 
-Services declares a port only when a real service needs it. Repository adapters implement those service-owned ports; Services must never reference an adapter or an interface owned by Repository. Application is the composition boundary that selects and connects implementations. No port, adapter, or model is introduced solely to fill out this diagram.
+Services declares a port when a real service needs it. Repository adapters implement those Services-owned ports; Services must not reference an adapter or an interface owned by Repository. Application selects and connects implementations. Do not create ports, adapters or models solely to populate the diagram.
 
-Input models represent caller-supplied information; output models represent results. A future generation operation must not mutate caller-owned inputs or share mutable per-generation state accidentally. Any conversion between input and output belongs in Services or Application, not in either model namespace. These are requirements for future implementations, not claims about current generation behavior.
+Input models represent caller-supplied information; output models represent results. Conversion between them belongs in Services or Application. Future generation must not mutate caller-owned inputs or accidentally share mutable per-generation state. These are requirements for future implementations, not claims about current generation behavior.
 
 ## Namespace mapping for the architecture test
 
-Classify types by their **declared namespace**, not by source directory, using exact namespace matches or a match followed by `.` for descendants. Check the more specific namespaces before the root:
+The checker contract classifies types by declared namespace, not source directory. Match the exact namespace or its descendants separated by a dot, and match the more specific namespaces before the root.
 
-| Declared namespace | Classification |
+| Declared namespace | Layer |
 | --- | --- |
 | `IntelligentReportStudio.Models.Input` and descendants | Models.Input |
 | `IntelligentReportStudio.Models.Output` and descendants | Models.Output |
@@ -37,30 +37,34 @@ Classify types by their **declared namespace**, not by source directory, using e
 | `IntelligentReportStudio.Application` and descendants | Application |
 | Exactly `IntelligentReportStudio` | Application |
 
-The existing `IntelligentReportStudio.LibraryInfo` is therefore Application, even though its file is already under `Application`. Future public API types declared directly in `IntelligentReportStudio`, including the proposed `ReportDefinition`, `ReportRequest`, `ReportGenerator`, `ReportData`, `ReportTable`, `ReportColumn`, and `ReportDataType`, are also classified as Application regardless of their file paths. They are proposals, not implemented types. If future input or output types are intended to receive model-layer rules, declare them in the corresponding model namespace; a root-namespace facade remains Application. Public visibility does not change classification.
+Thus the existing `IntelligentReportStudio.LibraryInfo` is Application. Future types declared directly in the root namespace, including the proposed `ReportDefinition`, `ReportRequest`, `ReportGenerator`, `ReportData`, `ReportTable`, `ReportColumn` and `ReportDataType`, are Application regardless of file location or visibility. These names are proposals, not implemented types. A type that must follow input or output model rules must be declared in the corresponding model namespace; a root-namespace facade remains Application.
 
-Other production namespaces under `IntelligentReportStudio` are unclassified and must be reported for an explicit mapping rather than silently excluded. The checker should inspect all production types, including non-public and nested types, and use the owning type's classification for nested and compiler-generated types. Review namespace mapping and this document together whenever the public API or architecture check changes.
+Other production namespaces must be reported as unclassified until explicitly mapped, rather than silently excluded. The checker should include non-public and nested production types, assigning nested and compiler-generated types to their owning layer. Reconcile this mapping, the dependency table and the implemented checker together before claiming enforcement; changing a directory alone does not change a type's layer.
 
 ## Prohibited dependencies
 
-The production library must not depend on UI or hosting frameworks, including WPF (`System.Windows` and WPF assemblies), WinForms (`System.Windows.Forms`), WinUI (`Microsoft.UI.Xaml`), MAUI (`Microsoft.Maui`), Avalonia, Blazor (`Microsoft.AspNetCore.Components`), or ASP.NET Core (`Microsoft.AspNetCore`). Framework identification must consider assembly identity as well as namespaces: not every `System.Windows` namespace belongs to WPF, so ambiguous platform types require review rather than a blanket assumption based on their name alone.
+The production library must not depend on UI or hosting frameworks, including WPF, WinForms, WinUI, MAUI, Avalonia, Blazor or ASP.NET Core. Relevant identities include WPF assemblies, `System.Windows.Forms`, `Microsoft.UI.Xaml`, `Microsoft.Maui`, `Avalonia`, and `Microsoft.AspNetCore` including `Microsoft.AspNetCore.Components`. Review assembly identity as well as namespace: a `System.Windows` namespace alone does not establish that a type belongs to WPF.
 
-Production must not depend on test assemblies, including the solution's unit, integration, behavior, and compatibility test assemblies or test frameworks such as xUnit. Test projects may reference the production library.
+Production must not depend on test assemblies, including the solution's unit, integration, behavior and compatibility test assemblies or test frameworks such as xUnit. Test projects may depend on the production library.
 
-Production must not embed, invoke, or depend on an executable TypeScript or JavaScript engine or Node.js runtime, including engines such as Jint, ClearScript, or Jurassic. A controlled C# implementation of report expressions is a future requirement; executing arbitrary C#, TypeScript, or JavaScript is not the intended implementation. Reading report JSON is permitted.
+Production must not embed, invoke or depend on an executable TypeScript or JavaScript engine or Node.js runtime. Examples include Jint, ClearScript, Jurassic and V8.Net; this list is illustrative, not exhaustive. Reading JSON is allowed. A controlled C# implementation of report expressions is a future requirement.
 
-## Architecture checker coverage and limitations
+The checker activity must use an enforceable dependency policy that does not assume a finite list of engine names is exhaustive. New external production dependencies require review against these restrictions; a compiled-reference test alone cannot prove that an unknown dependency is not an engine.
 
-The separate architecture-test activity must inspect the compiled production assembly and enforce the mappings and forbidden directions above. Its intended coverage includes type signatures, base types and interfaces, fields, generic arguments, and references in method bodies, to the extent supported by the chosen implementation. It must also check prohibited external dependencies and provide diagnostics identifying the source, target, and violated rule. The positive run must include the current root-namespace type rather than passing because no types were classified.
+## Checker coverage and limitations
 
-These are acceptance requirements, not verified checker coverage: no architecture test is present in the supplied candidate, and no negative verification has been run for it. At integration, document the actual supported metadata and IL forms and any exclusions here; do not claim coverage for forms the implementation cannot inspect. Compiled-reference analysis alone cannot establish the absence of runtime reflection by name, dynamically loaded assemblies, native or subprocess execution, configuration-driven dependencies, or dependencies eliminated by compilation. Review project references, packages, runtime configuration, and relevant source separately. A passing architecture test is not proof of report behavior, compatibility, or complete runtime independence.
+The intended checker inspects the compiled production assembly, classifies its types, checks forbidden layer edges and prohibited external dependencies, and reports source, target and violated rule. Required reference forms include type signatures, base types and interfaces, fields, generic arguments and method body references to the extent supported by the implementation. Generic constraint traversal must terminate for recursive constraints such as `T : IComparable<T>`. The positive test must include the current root-namespace type rather than pass because no production types were classified.
+
+This is intended coverage, not verified coverage: the checker source is absent from this candidate. Once integrated, inspect its implementation and controlled fixtures, record the forms actually supported and any unsupported metadata or IL forms, and retain positive and negative test results for the integrated candidate. A previous fixture-only pass does not establish complete coverage.
+
+Compiled-reference analysis cannot by itself establish the absence of reflection by name, dynamically loaded assemblies, native or subprocess execution, configuration-driven dependencies, or references removed by compilation. Inspect project references, packages, runtime configuration and relevant source separately. A passing architecture test does not prove report behavior, compatibility or complete runtime independence.
 
 ## Reproducible negative verification
 
-Perform this procedure in a disposable working copy after the architecture-test activity is integrated. Preserve the test output as evidence and do not commit the temporary types.
+Run this procedure in a disposable working copy after the architecture-test activity has been integrated. Retain the outputs and candidate identity; do not commit the probe.
 
-1. Run `dotnet test tests/IntelligentReportStudio.UnitTests/IntelligentReportStudio.UnitTests.csproj --filter 'FullyQualifiedName~Architecture'` from the repository root. Confirm that at least one architecture test is discovered and that it passes. A zero-test run is not evidence.
-2. Temporarily add a production C# file under `src/IntelligentReportStudio` containing:
+1. From the repository root, run `dotnet test tests/IntelligentReportStudio.UnitTests/IntelligentReportStudio.UnitTests.csproj --filter 'FullyQualifiedName~Architecture'`. Confirm that at least one architecture test is discovered and passes. A zero-test run is not evidence.
+2. Add a temporary production C# file under `src/IntelligentReportStudio`:
 
    ```csharp
    namespace IntelligentReportStudio.Services
@@ -77,7 +81,7 @@ Perform this procedure in a disposable working copy after the architecture-test 
    }
    ```
 
-3. Run the same command again with a rebuild. Confirm that an architecture test is discovered and fails with an actionable diagnostic identifying the Models.Input-to-Services dependency. A compilation, restore, or discovery failure does not demonstrate detection.
-4. Remove the temporary file and rerun the command. Confirm that the architecture tests are discovered and pass again. Retain the positive, negative, and restored outputs with the tested candidate identity.
+3. Run the same command with a rebuild. Confirm that an architecture test is discovered and fails with an actionable diagnostic identifying the Models.Input-to-Services dependency. A build, restore or discovery failure does not demonstrate detection.
+4. Remove the temporary file and rerun the command. Confirm that the architecture tests are discovered and pass again. Retain all three outputs.
 
-This probe verifies one forbidden field dependency only. Controlled fixtures for signatures, generic arguments, interfaces, method bodies, and each prohibited dependency category are needed to substantiate the checker's corresponding coverage. If the checker reports a different result, reconcile its implementation and this contract before claiming enforcement.
+This probe verifies one forbidden field dependency only. Controlled fixtures for signatures, generic arguments and constraints, interfaces, method bodies and prohibited dependency categories are needed to substantiate their respective coverage. Reconcile the implementation and this contract if the result differs. No execution of this procedure is claimed here.
