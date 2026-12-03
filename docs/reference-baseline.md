@@ -2,27 +2,27 @@
 
 ## Selection status
 
-**Unselected.** The supplied materials do not identify an authoritative TypeScript repository or immutable revision. The report-to-PDF path and compatibility target cannot yet be verified.
+**Unselected.** The supplied evidence does not identify an authoritative TypeScript repository or an immutable revision. No compatibility target has been established.
 
 | Required evidence | Status |
 |---|---|
-| Authoritative source identifier or repository URL | Unknown; obtain it from the project owner. |
-| Full immutable commit SHA | Unknown. No TypeScript revision was supplied. |
-| Retrieval date | Unknown; no authoritative source retrieval is evidenced. |
+| Authoritative source identifier or repository URL | Unknown; obtain confirmation from the project owner. |
+| Full immutable commit SHA | Unknown. |
+| Retrieval date | Unknown; retrieval of the authoritative source is not evidenced. |
 | License | Unknown. |
 | Build and runtime prerequisites | Unknown. |
 | Reference fixture command | Unknown; no reference fixture execution is evidenced. |
 
-The supplied discovery location is `/Volumes/Samsung_T5/Carlos/Aprendizaje/dotnet/IntelligentReportsStudio.net.Docs`. A supplied directory listing identifies approved project documents there, but does not establish a TypeScript source repository. The approved architecture document describes that location as a discovery source and explicitly leaves the repository and revision unverified. Searches of the supplied reference index for `TypeScript` and `fixture` returned no references. These observations do not prove that a source repository does not exist elsewhere.
+The approved architecture identifies `/Volumes/Samsung_T5/Carlos/Aprendizaje/dotnet/IntelligentReportsStudio.net.Docs` as a discovery location, but its contents are not included in the available review evidence. The supplied process outputs list `devsquad-approved` without identifying that location as their working directory. They do not establish what the discovery location contains. The supplied reference index contains approved project documents, not an identified authoritative TypeScript repository. These observations do not establish that the source is unavailable elsewhere.
 
 ## Report-to-PDF execution path
 
-The entry point, processing stages, PDF adapter, and transitive layout, font, image, and other dependencies are **unknown**. No commit-pinned source evidence is available. Names listed in the approved requirements as possible TypeScript modules are search targets, not verified paths or an execution graph.
+The report entry point, processing stages, PDF adapter, and transitive layout, font, image, and other dependencies are **unknown**. No commit-pinned source evidence is available. The module names in the requirements are search targets, not verified paths or an execution graph.
 
-Once the owner identifies the authoritative source, retrieve and record its full commit SHA, license, prerequisites, and fixture command. Trace the actual entry point through the PDF adapter and all relevant transitive dependencies; link each source path and line range at that commit. Record fixture inputs and outputs, including any environment-dependent resources.
+After the owner identifies the authoritative source, record its full commit SHA, retrieval date, license, prerequisites, and exact fixture command. Trace the entry point through the PDF adapter and relevant transitive dependencies, citing source paths and line ranges at that commit. Record fixture inputs, outputs, and environment-dependent resources.
 
 ## Documentation and observed behavior
 
-The requirements describe desired .NET behavior and identify TypeScript as the functional reference. They are not evidence that the reference currently behaves that way. No reference execution or observed discrepancy is available, so differences between documentation and behavior remain **unknown**. Record each future discrepancy with the documentation claim, pinned source or fixture, actual result, and reproduction environment; do not infer an absence of discrepancies from this inventory.
+The requirements describe desired .NET behavior and identify TypeScript as the functional reference; they do not establish the reference's actual behavior. No reference execution or observed discrepancy is available, so differences between documentation and behavior remain **unknown**. Record future discrepancies with the documentation claim, pinned source or fixture, actual result, and reproduction environment. The absence of observed discrepancies does not establish agreement.
 
-See [JSON compatibility](json-compatibility.md) and the [feature matrix](feature-matrix.md) for the corresponding unknowns.
+See [JSON compatibility](json-compatibility.md) and the [feature matrix](feature-matrix.md).
