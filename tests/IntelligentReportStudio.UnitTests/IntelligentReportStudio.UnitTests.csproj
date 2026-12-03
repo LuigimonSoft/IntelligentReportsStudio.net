@@ -12,4 +12,12 @@
   <ItemGroup>
     <ProjectReference Include="../../src/IntelligentReportStudio/IntelligentReportStudio.csproj" />
   </ItemGroup>
+  <Target Name="WriteArchitectureReferenceAssemblies" AfterTargets="ResolveReferences" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)architecture-framework-references.txt"
+                      Lines="@(ReferencePath->WithMetadataValue('FrameworkReferenceName', 'Microsoft.NETCore.App')->'%(Filename)%(Extension)')"
+                      Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)architecture-framework-references.txt" LogicalName="Architecture.FrameworkReferences.txt" />
+    </ItemGroup>
+  </Target>
 </Project>
