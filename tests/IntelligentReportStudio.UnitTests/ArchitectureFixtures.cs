@@ -14,4 +14,6 @@ namespace IntelligentReportStudio.Models.Input.ArchitectureFixtures
     internal sealed class ForbiddenGeneric { public List<Service> Values { get; } = new(); }
     internal sealed class ForbiddenInterface : IPort { }
     internal sealed class ForbiddenBody { public object Run() => new Service(); }
+    internal sealed class RecursiveConstraint<T> where T : IComparable<T> { }
+    internal sealed class ForbiddenConstraint<T> where T : IComparable<T>, IPort { }
 }

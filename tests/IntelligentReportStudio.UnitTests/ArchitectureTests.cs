@@ -28,7 +28,8 @@ public class ArchitectureTests
         Assert.Contains(errors, e => e.Contains("ForbiddenGeneric") && e.Contains("Services.ArchitectureFixtures.Service"));
         Assert.Contains(errors, e => e.Contains("ForbiddenInterface") && e.Contains("Services.ArchitectureFixtures.IPort"));
         Assert.Contains(errors, e => e.Contains("ForbiddenBody") && e.Contains("Services.ArchitectureFixtures.Service"));
-        Assert.DoesNotContain(errors, e => e.Contains("AllowedInput"));
+        Assert.Contains(errors, e => e.Contains("ForbiddenConstraint") && e.Contains("Services.ArchitectureFixtures.IPort"));
+        Assert.DoesNotContain(errors, e => e.Contains("AllowedInput") || e.Contains("RecursiveConstraint"));
     }
 
     [Theory]
@@ -46,23 +47,57 @@ public class ArchitectureTests
     [InlineData("Jint", "Jint", true)]
     [InlineData("Microsoft.ClearScript.V8", "Microsoft.ClearScript", true)]
     [InlineData("Jurassic", "Jurassic", true)]
+    [InlineData("V8.Net", "V8.Net", true)]
+    [InlineData("Unknown.ScriptEngine", "Unknown", true)]
     [InlineData("Node.js", "Example", true)]
     [InlineData("System.Text.Json", "System.Text.Json", false)]
     public void Architecture_prohibited_dependencies_are_identified(string assembly, string ns, bool forbidden)
     {
         Assert.Equal(forbidden, ArchitectureInspector.ForbiddenExternal(assembly, ns) != null);
     }
+
+    [Fact]
+    public void Architecture_checks_assembly_references_even_without_type_references()
+    {
+        using var assembly = AssemblyDefinition.CreateAssembly(new AssemblyNameDefinition("Probe", new Version(1, 0)), "Probe", ModuleKind.Dll);
+        assembly.MainModule.AssemblyReferences.Add(new AssemblyNameReference("Unknown.ScriptEngine", new Version(1, 0)));
+        Assert.Contains(ArchitectureInspector.Inspect(assembly, Array.Empty<TypeDefinition>()), e => e.Contains("Unknown.ScriptEngine") && e.Contains("review"));
+    }
+
+    [Fact]
+    public void Architecture_classifies_namespaces_and_enforces_all_layer_edges()
+    {
+        Assert.Equal("Application", ArchitectureInspector.LayerOf(new TypeReference("IntelligentReportStudio", "Root", null, null)));
+        Assert.Equal("Models.Input", ArchitectureInspector.LayerOf(new TypeReference("IntelligentReportStudio.Models.Input.Child", "Input", null, null)));
+        Assert.Null(ArchitectureInspector.LayerOf(new TypeReference("IntelligentReportStudio.ServicesExtra", "Other", null, null)));
+        var layers = new[] { "Application", "Services", "Repository", "Models.Input", "Models.Output" };
+        foreach (var source in layers)
+        foreach (var target in layers)
+        {
+            var expected = source == target || source == "Application" ||
+                (source == "Services" && (target == "Models.Input" || target == "Models.Output")) ||
+                (source == "Repository" && (target == "Services" || target == "Models.Input" || target == "Models.Output"));
+            Assert.Equal(expected, ArchitectureInspector.Allowed(source, target));
+        }
+    }
 }
 
-// Coverage: type bases, interfaces, generic constraints and arguments, field/property/event
-// and method signatures, locals, exception handlers, and IL type/member operands. Attributes,
+// Coverage: bases, interfaces, generic constraints and arguments, field/property/event and
+// method signatures, locals, exception handlers, and IL type/member operands. Attributes,
 // call-site signatures (calli), custom modifiers, exported types and unmanaged entry points are
 // not fully inspected. Reflection by name, dynamic loading, native calls and subprocesses cannot
 // be established by compiled-reference analysis. Review these forms and project dependencies
-// separately; update docs/architecture.md when integrating this check.
+// separately and reconcile docs/architecture.md with the implemented coverage.
 internal static class ArchitectureInspector
 {
     private const string Root = "IntelligentReportStudio";
+
+    // Exact assembly names are deliberately reviewed, not prefix-allowed. Extending this list
+    // requires reviewing the dependency and its transitive/runtime behavior against the contract.
+    private static readonly HashSet<string> ReviewedAssemblies = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "System.Runtime", "System.Private.CoreLib", "mscorlib", "netstandard", "System.Text.Json"
+    };
 
     internal static IEnumerable<TypeDefinition> AllTypes(IEnumerable<TypeDefinition> types)
     {
@@ -86,7 +121,7 @@ internal static class ArchitectureInspector
         return null;
     }
 
-    private static bool Allowed(string source, string target) => source == target || source switch
+    internal static bool Allowed(string source, string target) => source == target || source switch
     {
         "Application" => true,
         "Services" => target is "Models.Input" or "Models.Output",
@@ -99,14 +134,15 @@ internal static class ArchitectureInspector
         if (new[] { "PresentationFramework", "PresentationCore", "WindowsBase", "System.Xaml", "System.Windows.Forms", "Microsoft.UI.Xaml", "Microsoft.Maui", "Avalonia", "Microsoft.AspNetCore", "xunit", "nunit", "Microsoft.VisualStudio.TestPlatform", "Microsoft.VisualStudio.QualityTools", "Jint", "Jurassic", "Microsoft.ClearScript", "ClearScript", "Node", "Node.js" }.Any(x => In(assembly, x)) ||
             assembly.EndsWith("Tests", StringComparison.OrdinalIgnoreCase)) return "prohibited assembly";
         if (new[] { "System.Windows.Forms", "Microsoft.UI.Xaml", "Microsoft.Maui", "Avalonia", "Microsoft.AspNetCore", "Xunit", "NUnit", "Jint", "Jurassic", "Microsoft.ClearScript", "ClearScript", "NodeJS" }.Any(x => In(ns, x))) return "prohibited namespace";
-        // System.Windows also contains non-WPF platform types; its assembly identity decides.
-        return null;
+        // System.Windows alone does not establish WPF; the assembly identity decides.
+        return ReviewedAssemblies.Contains(assembly) ? null : "external assembly requires review before it can be allowed";
     }
 
     internal static List<string> Inspect(AssemblyDefinition assembly, IEnumerable<TypeDefinition> types)
     {
         var errors = InspectTypes(types, assembly.Name.Name);
-        foreach (var reference in assembly.MainModule.AssemblyReferences)
+        foreach (var module in assembly.Modules)
+        foreach (var reference in module.AssemblyReferences)
         {
             var rule = ForbiddenExternal(reference.Name, "");
             if (rule != null) errors.Add($"Assembly {assembly.Name.Name} -> {reference.Name}: {rule}.");
@@ -126,9 +162,10 @@ internal static class ArchitectureInspector
                 errors.Add($"{type.FullName}: unclassified production namespace; add an explicit mapping.");
                 continue;
             }
+            var visited = new HashSet<TypeReference>();
             void Check(TypeReference? target)
             {
-                if (target == null) return;
+                if (target == null || !visited.Add(target)) return;
                 if (target is GenericParameter parameter)
                 {
                     foreach (var constraint in parameter.Constraints) Check(constraint.ConstraintType);
