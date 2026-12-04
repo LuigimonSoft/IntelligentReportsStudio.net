@@ -4,7 +4,7 @@
 
 The production library currently exposes `IntelligentReportStudio.LibraryInfo`; the example and layer directories are placeholders. This document establishes the dependency contract for future work. Report loading, validation, typed data, relations, expressions, layout, PDF generation and the AWB example are not implemented. No TypeScript compatibility has been established. The proposed public API types below are not existing capabilities. A future feature whose absence could affect output must report a descriptive error rather than silently produce an incomplete PDF.
 
-The architecture checker is owned by the separate architecture-test activity. Its source is not present in this candidate. The A2 delivery reviewed at commit `04c2d709507c85d5183f078193231b0e5edf2a43` is on a separate branch; its integration and joint verification with this document remain pending. The review found its namespace mapping and layer rules consistent with this contract, but did not establish that the full architecture test set passes.
+The architecture checker belongs to the separate architecture-test activity A2. Its supplied delivery is commit `6fc39deecd8de144c8ba24d246badb17a0b473ab`. The supplied A2 attempt 5 record reports one selected test passed and then the architecture group passed: 25 passed, none failed or skipped. That record identifies verified base `499ff6cd8a04e2d025e340fa221fea00ad702bda` and a file fingerprint; it does not establish technical approval, integration of A1 and A2, or joint verification of this document against an integrated candidate. Integration and joint verification remain pending.
 
 ## Responsibilities and dependency directions
 
@@ -26,7 +26,7 @@ Input models represent caller-supplied information; output models represent resu
 
 ## Namespace mapping for the architecture test
 
-The checker contract classifies types by declared namespace, not source directory. Match the exact namespace or its descendants separated by a dot, and match the more specific namespaces before the root.
+The checker classifies types by declared namespace, not source directory. Layer namespaces match exactly or by descendants separated by a dot; the root namespace matches exactly. Namespace matching for layers is case-sensitive.
 
 | Declared namespace | Layer |
 | --- | --- |
@@ -39,7 +39,7 @@ The checker contract classifies types by declared namespace, not source director
 
 Thus the existing `IntelligentReportStudio.LibraryInfo` is Application. Future types declared directly in the root namespace, including the proposed `ReportDefinition`, `ReportRequest`, `ReportGenerator`, `ReportData`, `ReportTable`, `ReportColumn` and `ReportDataType`, are Application regardless of file location or visibility. These names are proposals, not implemented types. A type that must follow input or output model rules must be declared in the corresponding model namespace; a root-namespace facade remains Application.
 
-Other production namespaces must be reported as unclassified until explicitly mapped, rather than silently excluded. The checker should include non-public and nested production types, assigning nested and compiler-generated types to their owning layer. Reconcile this mapping, the dependency table and the implemented checker together before claiming enforcement; changing a directory alone does not change a type's layer.
+Other production namespaces must be reported as unclassified until explicitly mapped, rather than silently excluded. The supplied checker includes non-public and nested production types and classifies nested types by their outermost declaring type. Reconcile this mapping, the dependency table and the integrated checker before claiming enforcement; changing a directory alone does not change a type's layer.
 
 ## Prohibited dependencies
 
@@ -53,15 +53,13 @@ The checker must use an enforceable dependency policy that does not assume a fin
 
 ## Checker coverage and limitations
 
-The architecture-test activity is intended to inspect the compiled production assembly, classify its types, check forbidden layer edges and prohibited external dependencies, and report the source, target and violated rule. Its intended coverage includes type signatures, base types and interfaces, fields, generic arguments and method body references to the extent supported by its implementation. Generic constraint traversal must terminate for recursive constraints such as `T : IComparable<T>`. The positive test must include the current root-namespace type rather than pass because no production types were classified.
+The supplied A2 source uses Mono.Cecil to inspect the compiled production assembly. It checks production type classification and layer edges, as well as external assembly references even when no type reference is found. It traverses nested types, base types, interfaces, generic arguments and constraints, field, property, event and method signatures, local variables, exception handlers, and IL type, field and method operands. Recursive generic constraints are guarded by a visited set. Diagnostics identify the source and target and the violated layer or external-dependency rule where applicable. The production test explicitly checks that `LibraryInfo` is classified as Application. Separate compiled fixtures exercise several forbidden forms and permitted cases.
 
-The review of A2 commit `04c2d709507c85d5183f078193231b0e5edf2a43` reports that its controlled compiled fixtures detect forbidden references, but the supplied result covers only one fixture test. It does not establish that the production-assembly check or the remaining architecture tests pass. The review also reports that the checker identifies unsupported reference forms in its source. Verify the exact supported and unsupported forms against the checker ultimately integrated; the checker source is unavailable in this candidate.
+The supplied implementation does not fully inspect attributes, call-site signatures (`calli`), custom modifiers, exported types or unmanaged entry points. Compiled-reference analysis cannot establish the absence of reflection by name, dynamically loaded assemblies, native or subprocess execution, configuration-driven dependencies, or references removed by compilation. Inspect project references, packages, runtime configuration and relevant source separately. A passing architecture test does not prove report behavior, compatibility or complete runtime independence.
 
-An earlier A2 candidate, `da96e211a4f0475affce026c23d37bdf241507ef`, was reported to inspect local variables, exception handlers and IL operands as well as signatures, and to leave attributes, call-site signatures, custom modifiers, exported types and unmanaged entry points unsupported. These observations describe that earlier candidate and must not be assumed to describe the integrated checker without inspection.
+The historical review of A2 commit `04c2d709507c85d5183f078193231b0e5edf2a43` found a policy based on DLLs beside the executing core runtime that could reject other standard .NET assemblies. The subsequent reviewed candidate `c0b116774d8a7387aa02e0361addcf6114dc4de9` used framework reference names derived from `ResolveReferences`; the supplied current A2 source for delivery `6fc39deecd8de144c8ba24d246badb17a0b473ab` also uses that mechanism. Its test project embeds the resolved `Microsoft.NETCore.App` reference-assembly names. The checker first rejects recognized prohibited identities, then accepts names in that list and reports other external assemblies as requiring review. This matches the contract's intended treatment of standard framework references and unknown external dependencies, subject to the actual resolved reference list and the limitations above. It is not a general proof that every allowed framework dependency is safe or that every runtime engine invocation is detected.
 
-The review of `04c2d709` found that its standard-assembly policy recognizes only DLLs beside the executing core runtime. It can therefore reject a permitted standard .NET dependency delivered elsewhere as requiring review. The contract permits standard .NET dependencies subject to the prohibited categories above; reconcile the checker policy with that contract while retaining review of unknown external dependencies. Neither the review nor this document establishes integration or a passing production probe.
-
-Compiled-reference analysis cannot by itself establish the absence of reflection by name, dynamically loaded assemblies, native or subprocess execution, configuration-driven dependencies, or references removed by compilation. Inspect project references, packages, runtime configuration and relevant source separately. A passing architecture test does not prove report behavior, compatibility or complete runtime independence.
+The A2 test record above is evidence for its separate delivery, not evidence that the negative procedure below was performed or that the combined activities have passed integration review.
 
 ## Reproducible negative verification
 
