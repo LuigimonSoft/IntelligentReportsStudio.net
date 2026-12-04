@@ -81,6 +81,26 @@ public class ArchitectureTests
             Assert.Equal(expected, ArchitectureInspector.Allowed(source, target));
         }
     }
+
+    [Fact]
+    public void Architecture_reports_the_source_and_target_of_a_forbidden_production_reference()
+    {
+        using var assembly = AssemblyDefinition.CreateAssembly(new AssemblyNameDefinition("ProductionProbe", new Version(1, 0)), "ProductionProbe", ModuleKind.Dll);
+        var module = assembly.MainModule;
+        var application = new TypeDefinition("IntelligentReportStudio.Application", "ApplicationProbe", TypeAttributes.Public | TypeAttributes.Class, module.TypeSystem.Object);
+        var model = new TypeDefinition("IntelligentReportStudio.Models.Input", "ModelProbe", TypeAttributes.Public | TypeAttributes.Class, module.TypeSystem.Object);
+        module.Types.Add(application);
+        module.Types.Add(model);
+        model.Fields.Add(new FieldDefinition("Forbidden", FieldAttributes.Public, application));
+
+        var errors = ArchitectureInspector.Inspect(assembly, ArchitectureInspector.AllTypes(module.Types));
+
+        Assert.Contains(errors, e => e.Contains("IntelligentReportStudio.Models.Input.ModelProbe") &&
+            e.Contains("IntelligentReportStudio.Application.ApplicationProbe") &&
+            e.Contains("Models.Input -> Application"));
+        model.Fields.Clear();
+        Assert.Empty(ArchitectureInspector.Inspect(assembly, ArchitectureInspector.AllTypes(module.Types)));
+    }
 }
 
 // Inspects bases, interfaces, generic constraints and arguments, field/property/event and
