@@ -22,4 +22,37 @@ The [reference baseline](reference-baseline.md) is **unselected**. The candidate
 | Charts: band element `.chart` | [Candidate validator](doc:2:engine/validation.ts@0:12000) checks chart fields; [candidate PDF adapter](doc:2:adapters/pdf.ts@0:10000) imports `chartPng` and embeds its result. The [renderer](doc:2:charts/renderChart.ts@10000:1253) uses `canvas.toDataURL('image/png')`. | Validator checks aggregation, sorting, limit and options; chart output and defaults remain unknown. | Not investigated | Unpinned static source only; no retained chart fixture result or comparison. |
 | PDF output from `$.report` and `$.datasets` | Candidate bridge, layout and adapter source traces are recorded in the baseline. | Candidate adapter uses standard PDF fonts, PNG/JPEG embedding and layout-based caching; complete behavior remains unverified. | Not investigated | Static, unpinned source only; native save, dependency closure, output fixtures and visual comparisons remain unresolved. |
 
+### Retained validation evidence
+
+The following literal conditions are from the supplied, unpinned candidate `engine/validation.ts`, byte offset 6200 onward. `doc:2` locators are supplementary and are not accessible to repository readers; the full source and its revision were not supplied in this repository. These excerpts establish static conditions only, not execution or .NET compatibility.
+
+```ts
+if (!['sum', 'average', 'count', 'min', 'max'].includes(String(chart.aggregation)))
+  throw new Error('Invalid chart aggregation.');
+if (!['source', 'ascending', 'descending'].includes(String(chart.sort)))
+  throw new Error('Invalid chart sort.');
+const limit = number(chart.limit, 1, 200, 'Chart limit');
+if (!Number.isInteger(limit)) throw new Error('Invalid chart limit.');
+for (const key of ['showLegend', 'showLabels', 'showGrid'])
+  if (typeof chart[key] !== 'boolean') throw new Error('Invalid chart option.');
+```
+
+The same chart block checks `color` and `background` against `/^#[0-9a-fA-F]{6}$/`; optional `categoryColors` is an object with at most 1000 entries, labels checked by `text(..., 10000)`, and colors checked against that same expression. The excerpt begins inside the binding loop, so its opening condition is not retained.
+
+```ts
+if (el.type === 'shape') {
+  if (!['circle', 'triangle', 'diamond', 'rectangle'].includes(String(el.shape)))
+    throw new Error('Invalid shape.');
+  if (!/^#[0-9a-fA-F]{6}$/.test(String(el.borderColor)))
+    throw new Error('Invalid border color.');
+  number(el.borderWidth, 0, 12, 'Border width');
+}
+// Separately, for any element:
+if (el.borderColor !== undefined && !/^#[0-9a-fA-F]{6}$/.test(String(el.borderColor)))
+  throw new Error('Invalid border color.');
+if (el.borderWidth !== undefined) number(el.borderWidth, 0, 12, 'Border width');
+```
+
+The helper implementation and complete source context are not reproduced here; the supplied validator does not establish a selected baseline. Other claims that depend solely on inaccessible `doc:2` locators, including detailed adapter behavior and test assertions, remain unverified by repository readers unless independently retained elsewhere in these documents.
+
 Earlier descriptions of assertions in `footer-whitespace.test.ts`, `charts.test.ts`, `relations.test.ts` and `preview-settings.test.ts` are unverified: their source excerpts and execution results are not retained. Retain accessible source or commit-pinned links and reproducible results before relying on those assertions. No behavioral discrepancy with authoritative documentation has been established. Unassessed features are not compatibility claims.

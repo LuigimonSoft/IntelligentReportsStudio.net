@@ -25,6 +25,96 @@ The candidate `doc:2:package.json` declares d3 7.9.0, pdf-lib 1.17.1, pdfjs-dist
 
 To establish the path, retain accessible source excerpts or commit-pinned links for the entry point, all calls through layout compilation and PDF generation, the adapter and the native save boundary. Trace imports and dynamic imports transitively and retain the relevant manifest and lockfile evidence for layout, fonts, images, charts and other dependencies. Identify bundled artifact provenance and licenses and verify environment requirements. Until then, neither the complete execution path nor its dependency closure is established.
 
+### Retained static call-chain evidence
+
+The following short excerpts are from the supplied unpinned candidate; byte offsets identify the inspected excerpts, not a commit. In `bridge.ts` (offsets 0 and 9700), the export handler and cache connect the entry point to the adapter:
+
+```ts
+import { pdfBytes, pdfMeasureText } from "./adapters/pdf.ts";
+// pdfForLayout, on a cache miss:
+const entry = { key, bytes: pdfBytes(layout) };
+// export-pdf:
+const layout = args.layout ?? layoutOf(request.project, pdfMeasureText, args);
+const bytes = await pdfForLayout(layout);
+const saved = await native("save_pdf", { bytes: Array.from(bytes), suggestedName: layout.title });
+```
+
+In `core.ts` (offset 6200), `layoutOf` calls the compiler after parameter validation:
+
+```ts
+const p = displayedProject(project, args);
+const layout=compileReport(p.report, p.datasets, {
+  measureText,
+  parameters: expressionParameters(project.parameters, args.values),
+  sectionHeights: Object.fromEntries(sectionHeights(p.report)),
+  ...(args.now ? { now: new Date(args.now) } : {}),
+});
+```
+
+In `engine/layout.ts` (offset 0), imports include `./charts.ts`, `./tableAppearance.ts`, `./sectionAppearance.ts`, `./types.ts`, `./expressions.ts`, and `./validation.ts`. Its compiler begins:
+
+```ts
+const { report, datasets } = validateProject({
+  version: 1,
+  report: reportInput,
+  datasets: datasetsInput,
+});
+const now = options.now ?? new Date();
+const measure = options.measureText ?? approximateMeasure;
+```
+
+These excerpts show the observed static calls, including the supplied-layout bypass; they do not establish execution, the rest of compilation, native save, or a complete dependency closure. Comments above indicate omitted context.
+
+### Retained adapter evidence
+
+The following excerpts are from the supplied candidate `adapters/pdf.ts` (bytes 0–8199). They are unpinned; `doc:2` links above are supplementary local locators and cannot be opened by repository readers. These excerpts do not establish the identity or provenance of the candidate.
+
+```ts
+import { PDFDocument, StandardFonts, StandardFontEmbedder, rgb,
+  pushGraphicsState, popGraphicsState, rectangle, clip, endPath
+} from '../vendor/pdf-lib.esm.min.js';
+import { lineHeight, reportPdfFontFamily } from '@reportstudio/mini-reports';
+// fontName selects TimesRoman, Courier or Helvetica variants.
+export const pdfMeasureText: MeasureText = (text, style) =>
+  metrics.get(fontName(style))!.widthOfTextAtSize(text, style.fontsize) / 72;
+```
+
+```ts
+const doc = await PDFDocument.create();
+doc.setTitle(layout.title);
+// For each page:
+const sheet = doc.addPage([layout.width * 72, layout.height * 72]);
+// With layout.margins, rectangle(...), clip(), endPath() are pushed.
+// For a chart:
+const { chartPng } = await import('../charts/renderChart.ts');
+const source = await chartPng(el.chart, el.chartData ?? [], width * 2, height * 2);
+const image = await doc.embedPng(source);
+// For other image sources:
+image = await (el.src.startsWith('data:image/png')
+  ? doc.embedPng(el.src)
+  : doc.embedJpg(el.src));
+```
+
+The image branch catches decoding errors and uses the element's band and ID in the error. It caches images by source and centers an aspect-ratio-preserving fit. Shape defaults are `el.borderWidth ?? 1` and `el.borderColor ?? '#1e40af'`; a box instead uses `el.borderWidth ?? 0`. Those are adapter fallbacks, not proof that the validator accepts omitted shape fields.
+
+```ts
+const pdfCache = new WeakMap<ReportLayout, Promise<Uint8Array>>();
+// On a cache miss:
+bytes = buildPdf(layout).then((doc) => doc.save());
+pdfCache.set(layout, bytes);
+```
+
+Comments in these blocks mark omitted context rather than literal source lines.
+
+The candidate chart dependencies can also be inspected from these excerpts. `charts/renderChart.ts` (offset 0) imports `chartCategoryColor` from `./chartColors.ts` and D3 functions from `./d3.ts`. The latter contains:
+
+```ts
+import '../vendor/d3.min.js';
+export const {create,scaleBand,scaleLinear,scalePoint,axisBottom,axisLeft,line,area,pie,arc,format,schemeTableau10} = globalThis.d3;
+```
+
+The `chartPng` function in `charts/renderChart.ts` (offset 10000) calls `renderChart`, serializes its SVG with `XMLSerializer` into a `Blob`, loads the resulting object URL into an `Image`, draws it onto a canvas, and returns `canvas.toDataURL('image/png')`; the URL is revoked in `finally`. These are browser API dependencies. The full chart implementation, bundled artifact provenance, native save implementation and transitive imports remain unretained or unresolved; inaccessible links alone cannot establish them for repository readers.
+
 ## Discrepancies and next evidence
 
 The design described TypeScript source as unavailable at design time; the later index supplies reviewable candidate excerpts, but does not establish their authority or revision. No behavioral comparison against authoritative documentation has been substantiated, so behavioral discrepancies remain unknown. Confirm ownership, retain immutable source and documentation evidence, and execute reproducible fixtures before selecting a baseline or claiming parity. See [JSON compatibility](json-compatibility.md) and the [feature matrix](feature-matrix.md).

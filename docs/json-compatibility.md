@@ -71,4 +71,13 @@ The candidate `doc:2:tests/model-records.test.ts` constructs `$.datasets` and `$
 
 The unpinned [candidate core excerpt](doc:2:core.ts@0:16384) shows `templateOnly` constructing `version: 1` and `schemaVersion: project.schemaVersion ?? 1`, preserving `saveData` when defined and cloning dataset records only when `saveData === true`; otherwise it supplies empty arrays. It passes the constructed project to `validateProject`, whose effects are not established by this excerpt. In `layoutOf`, parameter validation selects the first non-nullish value from `args.values[parameter.id]`, `parameter.value`, `parameter.defaultValue`, and `''`, then converts it to a trimmed string. A required empty value is rejected; nonempty boolean, number and date values receive type-specific checks. This is static, unpinned candidate evidence, not proof of execution, authoritative behavior, or the values eventually used by expression evaluation.
 
+For independent review, the supplied `core.ts` excerpt at byte offset 6200 contains this parameter fallback and required-value check:
+
+```ts
+const value = String(args.values?.[parameter.id] ?? parameter.value ?? parameter.defaultValue ?? '').trim();
+if (parameter.required && !value) throw new Error(`Required parameter: ${parameter.label}`);
+```
+
+The fixture and validator snippets above are retained candidate evidence. `doc:2` locators are supplementary and unavailable to repository readers. The full `templateOnly` implementation, the relationship-query test assertions, and the page and section checks described above are not retained here or linked to a resolvable immutable source; treat those detailed observations as unverified pending independently accessible evidence. The authoritative schema and source revision remain unknown.
+
 The candidate excerpts do not establish validator defaults, dataset limits, handling of nulls or unknown properties generally, image decoding, or layout edge cases. Earlier claims about these behaviors remain unverified. No discrepancy between observed behavior and authoritative documentation has been established; both authoritative documentation and reproducible behavioral results are needed for comparison. See the [feature matrix](feature-matrix.md) for the remaining investigation leads.
