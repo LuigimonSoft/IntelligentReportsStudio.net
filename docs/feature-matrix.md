@@ -1,6 +1,6 @@
 # Feature matrix
 
-The [reference baseline](reference-baseline.md) is **unselected**. The candidate source is not commit-pinned, and .NET compatibility has not been investigated. The retained candidate excerpts and their boundaries are in [JSON compatibility](json-compatibility.md). JSON paths below are investigation leads unless explicitly supported by those excerpts; they do not establish a complete schema. No reference or .NET comparison execution is evidenced.
+The [reference baseline](reference-baseline.md) is **unselected**. The candidate source is not commit-pinned, and .NET compatibility has not been investigated. Portable excerpts for the relationship-query assertions, `templateOnly`, report identity and formula checks, and page and section validation are retained in [JSON compatibility](json-compatibility.md#additional-retained-candidate-evidence); the PDF call chain and adapter excerpts are retained in the [baseline](reference-baseline.md#retained-adapter-evidence). Table, chart, shape, line, box and fixture excerpts are retained below. Local `doc:2` links are discovery locators, not portable evidence: any detail relying solely on them, including image-type acceptance, remains an unverified investigation lead. JSON paths do not establish a complete schema. No reference or .NET comparison execution is evidenced.
 
 | Feature and JSON path | Source and fixture evidence | Defaults and edge cases | .NET status | Tests and limitations |
 |---|---|---|---|---|

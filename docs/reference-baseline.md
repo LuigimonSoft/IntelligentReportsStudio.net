@@ -17,7 +17,7 @@
 
 The authorized reference-index search `search:doc:1:@0:20` returned one result, the approved sprint plan (`devsquad-approved/intelligentreportsstudio-net/intelligentreportsstudio-net-g27/sprints__sprint-002__PLAN.md`, artifact SHA-256 `ad099ffc7eda1da3eadb83de2b68d683585c034ee1a83768849911d5ca5c4f22`), with no continuation and no index truncation reported. The plan repeats this activity and its acceptance criteria; its `source_commit` is empty. It does not identify an authoritative TypeScript revision or supply the contents of the documentation discovery location.
 
-This search covers the authorized `doc:1` reference index, not a direct inspection of `/Volumes/Samsung_T5/Carlos/Aprendizaje/dotnet/IntelligentReportsStudio.net.Docs`. Evidence of access to that location and its contents is missing; the index result does not establish that the location is empty, unavailable, or authoritative. Direct investigation and retained evidence are still needed.
+The supplied location was also inspected through `inventory:1`: direct filesystem inspection of its top level reported one AppleDouble name, one harness-managed directory, zero other entries and zero symlinks. This inspection did not traverse symlinks or infer contents. The managed directory is a harness artifact; its presence or managed access approval is not external evidence of an authoritative source. The separate `doc:1` index search above found only the approved sprint plan. Neither result establishes the contents of nested directories, the location's broader history, or an authoritative TypeScript source; the baseline remains unselected.
 
 ## Report-to-PDF path and dependencies
 

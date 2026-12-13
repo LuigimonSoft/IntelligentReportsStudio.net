@@ -78,6 +78,79 @@ const value = String(args.values?.[parameter.id] ?? parameter.value ?? parameter
 if (parameter.required && !value) throw new Error(`Required parameter: ${parameter.label}`);
 ```
 
-The fixture and validator snippets above are retained candidate evidence. `doc:2` locators are supplementary and unavailable to repository readers. The full `templateOnly` implementation, the relationship-query test assertions, and the page and section checks described above are not retained here or linked to a resolvable immutable source; treat those detailed observations as unverified pending independently accessible evidence. The authoritative schema and source revision remain unknown.
+### Additional retained candidate evidence
+
+These literal excerpts are from unpinned candidate files; line ranges identify the original files, while ellipses and comments mark omitted lines. They support static observations only, and `doc:2` locators remain unavailable to repository readers.
+
+`engine/validation.ts`, lines 1–125 (page and band checks):
+
+```ts
+const width = number(page.width, 3, 30, 'Page width');
+const height = number(page.height, 3, 40, 'Page height');
+for (const key of ['top', 'right', 'bottom', 'left']) number(margins[key], 0, 10, 'Margen');
+const contentWidth = width - Number(margins.left) - Number(margins.right);
+if (contentWidth < 0.5 || height - Number(margins.top) - Number(margins.bottom) < 0.5)
+  throw new Error('Margins leave no room on the page.');
+if (!Array.isArray(report.details) || !report.details.length || report.details.length > 20)
+  throw new Error('Between 1 and 20 data sections are required.');
+// In band(input, depth = 0):
+if (depth > 8 || ++sectionCount > 100)
+  throw new Error('Maximum 100 sections and 8 subsection levels.');
+uniqueId(band.id);
+number(band.height, 0.05, 30, 'Section height');
+if (band.pageBreakBefore !== undefined && typeof band.pageBreakBefore !== 'boolean')
+  throw new Error('Invalid page break setting.');
+if (depth > 0 && band.pageBreakBefore === true)
+  throw new Error('Page breaks are available only for root sections.');
+if (!Array.isArray(band.elements) || band.elements.length > 200)
+  throw new Error('Maximum 200 elements per section.');
+```
+
+The same excerpt's `uniqueId` rejects empty or duplicate IDs; each element passes through it as well. The excerpt ends during the element check.
+
+`core.ts`, lines 1–110 (`templateOnly`, with no omitted statements inside the function):
+
+```ts
+export function templateOnly(project: Project): Project {
+  return validateProject({
+    version: 1,
+    schemaVersion: project.schemaVersion ?? 1,
+    report: structuredClone(project.report),
+    ...(project.saveData !== undefined ? { saveData: project.saveData } : {}),
+    datasets: project.datasets.map(({ id, name, schema, data }) => ({
+      id,
+      name,
+      schema: structuredClone(schema),
+      data: project.saveData === true ? structuredClone(data) : [],
+    })),
+    ...(project.dataSource
+      ? { dataSource: { name: project.dataSource.name } }
+      : {}),
+    ...(project.relations ? { relations: project.relations } : {}),
+    ...(project.dataModel ? { dataModel: project.dataModel } : {}),
+    ...(project.parameters
+      ? { parameters: serializableParameters(project.parameters) }
+      : {}),
+  });
+}
+```
+
+`tests/model-records.test.ts`, lines 6–29, constructs three datasets with null join keys and two `1:n` relations, then contains these assertions (the first test's setup and unrelated mutation check are omitted):
+
+```ts
+const plan = modelQueryPlan(project,{table:'Invoice',limit:2});
+assert.match(plan.sql,/INNER JOIN \[Details\]/); assert.match(plan.sql,/INNER JOIN \[Addresses\]/);
+const result = modelRecords(project,{table:'Invoice',sort:{column:'Details.value',direction:'asc'},limit:1});
+assert.equal(result.rows.length,1); assert.equal(result.rows[0]['Addresses.city'],'Madrid');
+assert.deepEqual(modelRecords(project,{table:'Invoice',filters:{'Addresses.city':'Paris'}}).rows.map(row => row['Details.value']),['z']);
+assert.equal(modelRecords(project,{table:'Invoice',groups:[{id:'f',columns:['Addresses.city'],operator:'eq',word:'Paris'}]}).rows.length,1);
+project.datasets[0].data = [];
+assert.equal(modelRecords(project,{table:'Invoice'}).columns.length,7);
+// In the second test, dataModel.rootDataset is 'b':
+assert.equal(modelQueryPlan(project).tables[0].id,'b');
+assert.equal(modelQueryPlan(project,{table:'a'}).tables[0].id,'a');
+```
+
+These assertions are not test results. The authoritative schema and source revision remain unknown.
 
 The candidate excerpts do not establish validator defaults, dataset limits, handling of nulls or unknown properties generally, image decoding, or layout edge cases. Earlier claims about these behaviors remain unverified. No discrepancy between observed behavior and authoritative documentation has been established; both authoritative documentation and reproducible behavioral results are needed for comparison. See the [feature matrix](feature-matrix.md) for the remaining investigation leads.
