@@ -14,6 +14,17 @@ export function validateReport(input: unknown): ReportDefinition {
 
 The same candidate excerpt checks `report.id` and `report.title` as strings of at most 200 characters; the helper permits empty strings. If `report.formulas` is present, it must be an array of at most 100 entries. Formula names have syntax, uniqueness and reserved-name checks, and expressions must be nonblank, at most 2048 characters and pass `validateExpression`. These are static observations from `doc:2:engine/validation.ts` (offset 0), not an executed validation result. The version check likewise does not establish authoritative supported versions or successful execution. The authoritative schema source, any standalone JSON Schema, project-level version mechanism, schema-version migration and supported release versions remain unknown. Previous claims about `$.version` and `$.schemaVersion` require retained source evidence before they can be relied upon.
 
+## Candidate page and section validation
+
+The unpinned [validation excerpt](doc:2:engine/validation.ts@0:12000) contains these static checks on the report object passed to `validateReport`. Paths below are relative to that object; in a project they are under `$.report`. They are candidate observations, not authoritative schema rules or executed results.
+
+- `$.report.page.width` is a finite number from 3 through 30, and `$.report.page.height` from 3 through 40. Each `$.report.page.margins.{top,right,bottom,left}` is finite and between 0 and 10; the remaining width and height must each be at least 0.5.
+- `$.report.details` must be an array containing 1–20 entries.
+- Across bands checked by the validator, at most 100 sections and eight nested subsection levels are allowed. Each band has a height from 0.05 through 30 and at most 200 elements; section and element IDs must be nonempty and unique within the checked set.
+- A band's optional `pageBreakBefore` must be boolean; it cannot be true in nested `sections` (depth greater than zero). Root section page breaks are not prohibited by this check.
+
+Units, behavior outside these checks, authoritative acceptance, and execution remain unverified.
+
 ## Representative candidate fixtures
 
 The following excerpts are retained from indexed fixture factories. Imported helper implementations and generated output are not retained, and neither fixture has a documented execution result here.
