@@ -13,6 +13,12 @@
 | Prerequisites | Unknown until the authoritative manifest and environment requirements are retained. |
 | Fixture command | Unverified; retain the authoritative manifest, prerequisites and reproducible invocation and results. |
 
+## Documentation discovery investigation
+
+The authorized reference-index search `search:doc:1:@0:20` returned one result, the approved sprint plan (`devsquad-approved/intelligentreportsstudio-net/intelligentreportsstudio-net-g27/sprints__sprint-002__PLAN.md`, artifact SHA-256 `ad099ffc7eda1da3eadb83de2b68d683585c034ee1a83768849911d5ca5c4f22`), with no continuation and no index truncation reported. The plan repeats this activity and its acceptance criteria; its `source_commit` is empty. It does not identify an authoritative TypeScript revision or supply the contents of the documentation discovery location.
+
+This search covers the authorized `doc:1` reference index, not a direct inspection of `/Volumes/Samsung_T5/Carlos/Aprendizaje/dotnet/IntelligentReportsStudio.net.Docs`. Evidence of access to that location and its contents is missing; the index result does not establish that the location is empty, unavailable, or authoritative. Direct investigation and retained evidence are still needed.
+
 ## Report-to-PDF path and dependencies
 
 **Candidate static evidence; authoritative path and dependency closure unverified.** In the unpinned candidate [bridge.ts:194–198](doc:2:bridge.ts@9700:700), the `export-pdf` handler chooses `args.layout ?? layoutOf(request.project, pdfMeasureText, args)`, awaits `pdfForLayout(layout)`, then calls `native("save_pdf", { bytes: Array.from(bytes), suggestedName: layout.title })`. The [bridge cache](doc:2:bridge.ts@0:1600) constructs its entry with `bytes: pdfBytes(layout)`. When layout is not supplied, [core.ts layoutOf](doc:2:core.ts@6200:1500) calls `displayedProject(project, args)` and `compileReport(p.report, p.datasets, ...)`, passing text measurement, parameters and section heights. These retained excerpts identify a static candidate route to the native save boundary, not an observed execution or an authoritative, commit-pinned path. The native save implementation is outside the supplied scope.

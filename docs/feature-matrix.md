@@ -8,7 +8,7 @@ The [reference baseline](reference-baseline.md) is **unselected**. The candidate
 | Project and schema versions: `$.version`, `$.schemaVersion` | The retained legacy factory returns `version: 1` and omits `schemaVersion`. | Acceptance, normalization and migration are unknown. | Not investigated | Static fixture input only; no validation result evidenced. |
 | Datasets: `$.datasets[*].schema.fields`, `$.datasets[*].data` | The retained whitespace fixture constructs a `rows` dataset with a text `description` field and generated rows. | Its `count = 3` is a fixture argument default. Schema defaults, limits and null behavior are unknown. | Not investigated | Fixture execution and generated output not evidenced. |
 | Sections, grouping and pagination: `$.report.details[*]`, headers and footers | The retained legacy excerpt binds address and invoice details and calls `groupBy('category')`; the whitespace excerpt binds a detail to rows. | Layout defaults, grouping rules and rendered page-break behavior are unknown; the candidate validation restriction is recorded below. | Not investigated | Fixture inputs do not establish rendered pages or test assertions. |
-| Tables: `$.report.details[*].band.elements` | The retained legacy excerpt replaces invoice detail elements with `createTable(...)`. | Generated table contents, limits and layout are unknown; helper source is not retained. | Not investigated | No table output or comparison evidenced. |
+| Tables: `$.report.details[*].band.elements`, `.table`, `.cell` | The retained legacy excerpt calls `createTable(...)`; candidate validation excerpts are retained below. | Candidate checks require 1–20 integer rows, 1–12 integer columns and at most 80 cells; width, row heights and column widths have additional constraints below. Generated contents and layout remain unknown. | Not investigated | Unpinned static checks and fixture input only; no table output, execution or comparison evidenced. |
 | Text, expressions and page counters: paths under report bands | The indexed fixture factories are investigation leads; the retained excerpts do not establish expression or rendering behavior. | Defaults and edge cases unknown. | Not investigated | No executed output or retained test assertions. |
 | Relationships and model queries: `$.relations[*].from`, `$.relations[*].to`, `$.relations[*].cardinality`, `$.dataModel.rootDataset` | Candidate `doc:2:tests/model-records.test.ts` constructs two `1:n` relations and datasets with null join keys. | The test expects the saved root by default and an explicit table to override it; null-key behavior is not isolated. | Not investigated | Static assertions expect chained INNER JOINs, sorted and limited results, filtering, a filter group and columns for an empty root dataset. No execution or comparison evidenced. |
 | Persistence and parameters: `$.schemaVersion`, `$.saveData`, `$.datasets[*].data`, `$.parameters[*]` | Unpinned [candidate core excerpt](doc:2:core.ts@0:16384): `templateOnly` constructs a project passed to `validateProject`; `layoutOf` validates parameter values. | `templateOnly` uses `project.schemaVersion ?? 1` and retains cloned records only for `saveData === true`; otherwise it supplies empty arrays. Parameter validation selects the first non-nullish value from `args.values[parameter.id]`, `parameter.value`, `parameter.defaultValue`, then `''`, and trims its string representation. Effects of validation and expression evaluation remain unknown. | Not investigated | Static source observation only; no retained execution, fixture assertion or comparison. |
@@ -55,4 +55,81 @@ if (el.borderWidth !== undefined) number(el.borderWidth, 0, 12, 'Border width');
 
 The helper implementation and complete source context are not reproduced here; the supplied validator does not establish a selected baseline. Other claims that depend solely on inaccessible `doc:2` locators, including detailed adapter behavior and test assertions, remain unverified by repository readers unless independently retained elsewhere in these documents.
 
-Earlier descriptions of assertions in `footer-whitespace.test.ts`, `charts.test.ts`, `relations.test.ts` and `preview-settings.test.ts` are unverified: their source excerpts and execution results are not retained. Retain accessible source or commit-pinned links and reproducible results before relying on those assertions. No behavioral discrepancy with authoritative documentation has been established. Unassessed features are not compatibility claims.
+### Retained table, adapter and fixture evidence
+
+These excerpts are from the unpinned candidate and show static checks and assertions, not execution or authoritative compatibility. `engine/validation.ts` (byte offsets 7800–11900; source lines within 1–250) contains:
+
+```ts
+const rows = number(table.rows, 1, 20, 'Table rows');
+const columns = number(table.columns, 1, 12, 'Table columns');
+if (!Number.isInteger(rows) || !Number.isInteger(columns) || rows * columns > 80)
+  throw new Error('Maximum 80 cells per table.');
+number(table.width, 0.12 * columns, 30, 'Table width');
+number(table.rowHeight, 0.15, 1, 'Row height');
+```
+
+The optional dimension checks include:
+
+```ts
+if (!Array.isArray(table.rowHeights) || table.rowHeights.length !== table.rows)
+  throw new Error('Invalid row heights.');
+table.rowHeights.forEach((height) => number(height, 0.15, 1, 'Row height'));
+// ...
+if (!Array.isArray(table.columnWidths) || table.columnWidths.length !== table.columns)
+  throw new Error('Invalid column widths.');
+const widths = table.columnWidths.map((width) =>
+  number(width, 0.12, 30, 'Column width'),
+);
+if (Math.abs(widths.reduce((sum, width) => sum + width, 0) - Number(table.width)) > 0.001)
+  throw new Error('Column widths do not match the table.');
+```
+
+The candidate `number` helper rejects non-numbers, non-finite values and values outside the inclusive bounds. Units and rendered behavior remain unknown. The ellipsis marks omitted context.
+
+`adapters/pdf.ts` (byte offsets 5900–6800; source lines within 1–200) contains:
+
+```ts
+} else if (el.type === 'line') {
+  // Match CSS border-top: the stroke occupies the area below the top edge.
+  sheet.drawLine({
+    start: { x, y: top - height / 2 },
+    end: { x: x + width, y: top - height / 2 },
+    thickness: height,
+    color: ink,
+  });
+} else if (el.type === 'box')
+  sheet.drawRectangle({
+    x: x + (el.borderWidth ?? 0) / 2,
+    y: top - height + (el.borderWidth ?? 0) / 2,
+    width: width - (el.borderWidth ?? 0),
+    height: height - (el.borderWidth ?? 0),
+    color: ink,
+    borderColor: el.borderColor ? color(el.borderColor) : undefined,
+    borderWidth: el.borderWidth ?? 0,
+  });
+```
+
+`tests/rectangle-shapes.test.ts` (lines 13–22) contains:
+
+```ts
+test('old standalone rectangles upgrade while table cell boxes remain unchanged',()=>{
+ const project=createBlankProject('Rectangles');
+ const box=makeElement('box',{id:'rectangle',x:.3,y:.1,width:2,height:.4});
+ const cell=makeElement('box',{id:'table-cell',groupId:'table'});
+ project.report.header!.elements=[box,cell];upgradeRectangles(project.report);
+ const rectangle=project.report.header!.elements[0];assert.equal(rectangle.type,'shape');assert.equal(rectangle.shape,'rectangle');
+ assert.equal(rectangle.x,box.x);assert.equal(rectangle.style.color,box.style.color);
+ assert.equal(project.report.header!.elements[1],cell);
+ assert.doesNotThrow(()=>validateProject(project));
+});
+```
+
+`tests/fixtures/footerWhitespace.ts` (lines 19–21, byte offset 1100) contains:
+
+```ts
+report.pageFooter!.height = report.page.height - bandsOf(report).filter(band => band.id !== report.pageFooter!.id).reduce((sum, band) => sum + band.height, 0);
+report.pageFooter!.elements = [makeElement('line', { id: 'footer-line', y: report.pageFooter!.height - .38, width: 7, height: .01 }),
+  makeElement('text', { id: 'page', text: 'Page [PAGE_NUMBER] of [PAGE_COUNT]', y: report.pageFooter!.height - .26, height: .2, width: 3 })];
+```
+
+The test assertions and fixture inputs are not evidence that tests ran. Other claims depending solely on inaccessible `doc:2` locators remain unverified by repository readers. Earlier descriptions of assertions in `footer-whitespace.test.ts`, `charts.test.ts`, `relations.test.ts` and `preview-settings.test.ts` are unverified: their source excerpts and execution results are not retained. No behavioral discrepancy with authoritative documentation has been established. Unassessed features are not compatibility claims.
