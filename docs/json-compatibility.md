@@ -12,7 +12,7 @@ export function validateReport(input: unknown): ReportDefinition {
   if (report.version !== 1) throw new Error('Unsupported report version.');
 ```
 
-This establishes the check in that candidate excerpt only; it does not establish authoritative supported versions or successful execution. The authoritative schema source, any standalone JSON Schema, project-level version mechanism, schema-version migration and supported release versions remain unknown. Previous claims about `$.version` and `$.schemaVersion` require retained source evidence before they can be relied upon.
+The same candidate excerpt checks `report.id` and `report.title` as strings of at most 200 characters; the helper permits empty strings. If `report.formulas` is present, it must be an array of at most 100 entries. Formula names have syntax, uniqueness and reserved-name checks, and expressions must be nonblank, at most 2048 characters and pass `validateExpression`. These are static observations from `doc:2:engine/validation.ts` (offset 0), not an executed validation result. The version check likewise does not establish authoritative supported versions or successful execution. The authoritative schema source, any standalone JSON Schema, project-level version mechanism, schema-version migration and supported release versions remain unknown. Previous claims about `$.version` and `$.schemaVersion` require retained source evidence before they can be relied upon.
 
 ## Representative candidate fixtures
 
@@ -51,6 +51,10 @@ export function whitespaceProject(count = 3) {
 ```
 
 The default count of three is a fixture argument default, not a report schema default. The fixture also calculates page-footer height from the other bands; behavior of the imported constructors and layout is unknown.
+
+## Relationship query fixture
+
+The candidate `doc:2:tests/model-records.test.ts` constructs `$.datasets` and `$.relations` with `from.dataset`, `from.field`, `to.dataset`, `to.field` and `cardinality: '1:n'`. Its static assertions expect chained INNER JOINs, sorting and limiting, a city filter, an equality filter group and seven columns even with an empty root dataset. Its input includes null join keys, but the assertions do not isolate their behavior. A second test expects `$.dataModel.rootDataset` to select the default query root and an explicit `table` option to override it. These are test inputs and assertions for candidate model queries, not proof of execution, report rendering, authoritative behavior or .NET compatibility.
 
 ## Defaults, edge cases and discrepancies
 
