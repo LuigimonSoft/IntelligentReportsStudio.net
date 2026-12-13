@@ -1,0 +1,7 @@
+namespace IntelligentReportStudio.Models.Input
+{
+    internal sealed class ArchitectureProductionProbe
+    {
+        public System.Type ForbiddenApplicationDependency() => typeof(IntelligentReportStudio.LibraryInfo);
+    }
+}

@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'IntelligentReportStudio' and '$(ArchitectureProductionProbe)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)ArchitectureProductionProbe.txt" />
+  </ItemGroup>
+</Project>
