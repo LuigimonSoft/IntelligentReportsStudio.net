@@ -2,7 +2,7 @@
 
 The baseline is **unselected**. Entries describe static observations of the supplied local candidate, not executed behavior or compatibility claims. `doc:2:` identifies the supplied reference index; file-to-commit association is unverified as explained in [reference baseline](reference-baseline.md). JSON paths use `$` for the project root and `[*]` for array members. See [JSON compatibility](json-compatibility.md).
 
-All .NET statuses below are **Not investigated** for compatibility. The supplied production baseline contains `LibraryInfo` and placeholders; its compatibility smoke test checks library access, not parity. No reference or .NET comparison execution is evidenced. The legacy fixture details below come from earlier inspection; its detailed source is not retained in the current context and must be rechecked. Other fixture evidence is marked uninspected.
+All .NET statuses below are **Not investigated** for compatibility. The supplied production baseline contains `LibraryInfo` and placeholders; its compatibility smoke test checks library access, not parity. No reference or .NET comparison execution is evidenced. Inspected fixture factories are `doc:2:tests/fixtures/legacyProject.ts` (version 1 without schemaVersion, address and invoice details, category grouping, expressions, SUM, line and box, page counters and a generated invoice table) and `doc:2:tests/fixtures/footerWhitespace.ts` (header, page header, detail and group bands, report and page footers, page counters, line and generated rows). These establish static inputs only; imported helpers and execution results require separate evidence.
 
 | Feature and JSON path | Local source and fixture evidence | Defaults and edge cases | .NET status | Tests and limitations |
 |---|---|---|---|---|
@@ -19,5 +19,16 @@ All .NET statuses below are **Not investigated** for compatibility. The supplied
 | Shapes, lines and boxes: `$.report.details[*].band.elements[*].type`, `shape`, `borderWidth`, `borderColor` | `engine/types.ts`, `engine/validation.ts`; legacy fixture reportedly uses line and box | Shape variants are circle, triangle, diamond and rectangle. | Not investigated | Drawing fidelity and fixture output unassessed. |
 | Charts: `$.report.details[*].band.elements[*].chart` | `engine/charts.ts`, `engine/validation.ts`, `charts/d3.ts`; fixture uninspected | Six kinds declared; missing bindings yield no points; non-finite values are skipped and result limit is clamped to 1–200. | Not investigated | Bundled D3 and PNG rendering need execution and comparison. |
 | PDF output: layout generated from `$.report` and `$.datasets` | `bridge.ts`, `engine/layout.ts`; earlier `core.ts` and `adapters/pdf.ts` inspection; output fixture uninspected | Bridge caches bytes by serialized layout and can export a supplied layout. | Not investigated | No PDF or visual comparison; native save, licenses and authority open. |
+
+### Inspected test evidence
+
+The following are assertions in candidate test source, not reported test results or .NET compatibility evidence:
+
+- `doc:2:tests/footer-whitespace.test.ts` uses `footerWhitespace.ts` and asserts three rows on one page, fixed footer positions and unchanged input; a 100-row case asserts multiple pages, all rows present, one total and no row crossing the footer line. This supplements the sections and pagination row.
+- `doc:2:tests/charts.test.ts` constructs category and amount data and asserts sum, average, count, sorting, limit and missing-binding behavior; it also checks compiled chart data, serialization and invalid settings. It does not demonstrate PDF chart rendering.
+- `doc:2:tests/relations.test.ts` constructs parent and child rows and asserts one-to-many and reverse joins, left-join unmatched rows and null-key behavior. It tests the relation helper, not the export query path.
+- `doc:2:tests/preview-settings.test.ts` asserts parameter filtering, header/footer visibility and selective value persistence using a separate sample factory. This is source evidence for the parameters and persistence rows; the imported factory's complete contents and test execution remain unverified.
+
+For versions, datasets, grouping, text, tables and lines/boxes, the inspected legacy factory supplies the static inputs described above, but generated helper output and executed results are missing. Its invoice detail text elements are replaced by the generated table before return; the factory does not establish that those original invoice text elements remain in the resulting project. Images have no inspected image fixture or decoder test; PDF output has no inspected output fixture or visual comparison. No test execution or comparison is evidenced for any row.
 
 This initial inventory is not exhaustive. Source behavior and documentation discrepancies remain unknown without authoritative documentation and reproducible execution. `Verified` requires specification, .NET implementation, unit and integration coverage, approved reference comparisons and documented limitations.

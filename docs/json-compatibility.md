@@ -10,7 +10,9 @@ The candidate validator requires `$.version` and `$.report.version` to equal `1`
 
 ## Representative fixture
 
-Earlier inspection identified `doc:2:tests/fixtures/legacyProject.ts`, `createSampleProject`, as a version 1 fixture factory without `schemaVersion`, using invoice and address datasets, grouping, expressions, a table and page footer. Its detailed source is not retained in the current context, so those fixture details should be rechecked. It is not evidence of execution or an approved comparison output. The .NET `examples/awb/README.md` is a placeholder.
+The inspected `doc:2:tests/fixtures/legacyProject.ts` factory returns `{ version: 1, report, datasets }` without `schemaVersion`. It creates address and invoice detail bands, category grouping, field and arithmetic expressions, a SUM footer, line and box elements, page counters and an invoice table created from `createInitialTables()`. The table replaces the invoice detail's earlier text elements; the exact generated table and dataset contents depend on the imported helpers.
+
+The inspected `doc:2:tests/fixtures/footerWhitespace.ts` factory creates a blank project with header, page header, detail, group header and footer, report footer and page footer bands. It computes page-footer height from the remaining band heights, adds a line and page counters, and supplies a `rows` dataset with a text `description` field; `count` defaults to 3. These are static fixture inputs, not execution or compatibility results. The .NET `examples/awb/README.md` is a placeholder.
 
 ## Candidate source observations
 
@@ -28,4 +30,4 @@ Earlier inspection identified `doc:2:tests/fixtures/legacyProject.ts`, `createSa
 
 ## Discrepancies and pending evidence
 
-The earlier inventory treated versions and fixture identity as unknown; candidate source now supplies version rules and the earlier inspection identified a fixture. This does not establish the authority or runtime behavior of the candidate. No behavioral discrepancy with authoritative user documentation has been established. Recheck compacted sources and fixtures, execute representative cases and compare retained outputs with authoritative documentation before making compatibility claims.
+Candidate source supplies version rules, and the two inspected fixture factories provide representative static inputs. This does not establish the authority or runtime behavior of the candidate. No behavioral discrepancy with authoritative user documentation has been established. Recheck compacted sources and imported fixture helpers, execute representative cases and compare retained outputs with authoritative documentation before making compatibility claims.
