@@ -1,126 +1,118 @@
 # Reference baseline
 
-## Selection status
+**Selected reference** · [IntelligentReportsStudio master](https://github.com/LuigimonSoft/IntelligentReportsStudio/commit/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc) · `c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc`
 
-**Unselected.** The supplied design identifies `/Volumes/Samsung_T5/Carlos/Aprendizaje/dotnet/IntelligentReportsStudio.net.Docs` as a documentation discovery location. The reference index lists a local TypeScript candidate under `/Volumes/Samsung_T5/Carlos/Aprendizaje/Rust/IntelligentReportsStudio/runtime`, and candidate source excerpts are described below, but its authority and association with a commit are not established. Index entries alone are not source evidence.
+## Report-to-PDF call chain and dependencies
 
-| Required evidence | Status |
+The bridge calls pdfForLayout, which calls pdfBytes. The adapter invokes `buildPdf(layout)` followed by `doc.save()`.
+
+The product owner confirmed ownership and selected IntelligentReportsStudio master as authoritative on 2026-12-14 (Toronto). GitHub resolved master to c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc on that date. The repository https://github.com/LuigimonSoft/IntelligentReportsStudio has an MIT LICENSE. The runtime tree 85f1265a0fd5fc91f472ac0823b829c96a9da109 is identical to the originally inspected branch. This selection replaces the preliminary inventory.
+
+Prerequisites and fixture execution. Using Node 26.3.1 on macOS with the local engine link, 19/19 tests passed on an isolated export of the pinned revision. From runtime, run `node --permission --allow-fs-read=.. --test --test-isolation=none tests/engine.test.ts tests/footer-whitespace.test.ts tests/model-records.test.ts tests/rectangle-shapes.test.ts tests/font-families.test.ts`. A separate pdfBytes smoke test produced a two-page layout and 1,908 bytes starting with %PDF-. No .NET parity or native save-dialog claim.
+
+Pinned runtime sources and lines include engine/types.ts 203–215, engine/validation.ts 23–25,356–362,486–490 (project and report v1, absent schemaVersion normalizes to 1, v2 rejected), core.ts 76–87 (rows omitted unless saveData is true). Export runs bridge.ts 194–198 → core.ts 185–217 → engine/layout.ts 75–87 → bridge.ts 25–31 → adapters/pdf.ts 56–210, then native save_pdf. PDF measurement uses engine/fonts.ts 79–85. The adapter embeds PNG/JPEG and rasterizes D3 charts via charts/renderChart.ts. The following inventory links the source, fixtures, defaults and remaining limits at this revision.
+
+The 13 previously inventoried source paths match the pinned runtime tree. The legacy invoice fixture omits schemaVersion. Tests exercised arithmetic, field substitution, joins and null keys, pagination with 90 rows, empty datasets, legacy shapes, whitespace and font metrics. Native saving and browser chart rasterization were not exercised. The earlier unavailable-source observation is superseded by this evidence, not by a .NET compatibility claim.
+
+## Evidence links
+
+[Official commit](https://github.com/LuigimonSoft/IntelligentReportsStudio/commit/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc) · [MIT license](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/LICENSE) · [Runtime tree](https://github.com/LuigimonSoft/IntelligentReportsStudio/tree/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime)
+
+See [JSON compatibility](json-compatibility.md) and the [feature matrix](feature-matrix.md). Project ownership is the owner's statement. The repository license is recorded independently of third-party dependency licenses. The retrieval date in UTC was 2026-12-15.
+
+| Source at the selected revision | Evidence |
 |---|---|
-| Authoritative source identifier and repository URL | Unknown; the indexed local directory is only a candidate. |
-| Full immutable commit SHA | Unverified. A previous inspection reported `39a983d1c2f32de60a66dc6dc3f2a1c31831f597` for the local candidate, but the delivered evidence does not establish that indexed files belong to it or that it is authoritative. |
-| Retrieval date | Unknown. |
-| License | Unknown for the candidate and its dependencies. |
-| Prerequisites | Unknown until the authoritative manifest and environment requirements are retained. |
-| Fixture command | Unverified; retain the authoritative manifest, prerequisites and reproducible invocation and results. |
+| [package.json L1–16](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/package.json#L1-L16) | Private runtime package, local engine, pdf-lib 1.17.1 and D3 7.9.0. pdfjs-dist is distinct from PDF generation. |
+| [bridge.ts L194–201](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/bridge.ts#L194-L201) | export-pdf uses supplied layout or computes one, obtains PDF bytes and requests native save. |
+| [core.ts L185–217](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/core.ts#L185-L217) | Preview settings, relation queries, parameter validation, section heights and layout compilation. |
+| [tabs/preview/previewSettings.ts L3–17](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tabs/preview/previewSettings.ts#L3-L17) | Filter on supplied parameter values or defaults. |
+| [core.ts L112–127](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/core.ts#L112-L127) | Data query path for related tables. |
+| [engine/layout.ts L1–25](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/layout.ts#L1-L25) | Chart points, table and section appearance, text expressions, line height and wrapping. |
+| [engine/layout.ts L75–91](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/layout.ts#L75-L91) | Validate inputs, select the time and measured or approximate text width. |
+| [engine/layout.ts L258–276](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/layout.ts#L258-L276) | Page creation. |
+| [engine/layout.ts L414–427](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/layout.ts#L414-L427) | Render placements into layout elements. |
+| [engine/expressions.ts L404–420](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/expressions.ts#L404-L420) | Expression evaluation and field substitution. |
+| [engine/tableAppearance.ts L1–7](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/tableAppearance.ts#L1-L7) | Conditional backgrounds. |
+| [engine/sectionAppearance.ts L1–10](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/sectionAppearance.ts#L1-L10) | Section rules. |
+| [bridge.ts L25–31](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/bridge.ts#L25-L31) | JSON-keyed layout cache delegates to pdfBytes. |
+| [adapters/pdf.ts L1–65](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/adapters/pdf.ts#L1-L65) | Vendored pdf-lib, standard fonts, metrics and document initialization. |
+| [engine/fonts.ts L79–85](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/fonts.ts#L79-L85) | PDF family mapping. |
+| [adapters/pdf.ts L89–119](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/adapters/pdf.ts#L89-L119) | Line measurement, baseline and underline. |
+| [adapters/pdf.ts L170–196](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/adapters/pdf.ts#L170-L196) | Charts become PNG. Images are embedded as PNG or JPEG, cached, fitted proportionally and centered. Invalid resources raise a decoding error. |
+| [engine/charts.ts L27–33](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/charts.ts#L27-L33) | Chart data points. |
+| [charts/renderChart.ts L303–326](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/charts/renderChart.ts#L303-L326) | Chart rasterization. |
+| [charts/d3.ts L1–2](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/charts/d3.ts#L1-L2) | Vendored D3. |
+| [adapters/pdf.ts L203–210](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/adapters/pdf.ts#L203-L210) | Layout cache and asynchronous PDF serialization. |
+| [engine/types.ts L203–215](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/types.ts#L203-L215) | Project JSON shape. |
+| [engine/validation.ts L23–30](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/validation.ts#L23-L30) | Report version and validation. |
+| [engine/validation.ts L356–371](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/validation.ts#L356-L371) | Project and schema version, dataset binding and group restrictions. |
+| [engine/validation.ts L486–497](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/validation.ts#L486-L497) | Normalized schema output. |
+| [core.ts L76–87](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/core.ts#L76-L87) | Template persistence and caller data handling. |
+| [tests/fixtures/legacyProject.ts L8–18](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/fixtures/legacyProject.ts#L8-L18) | Invoice fixture. |
+| [tests/fixtures/footerWhitespace.ts L1–22](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/fixtures/footerWhitespace.ts#L1-L22) | Whitespace fixture. |
+| [tests/engine.test.ts L8–28](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/engine.test.ts#L8-L28) | Arithmetic, dates and field templates. |
+| [tests/engine.test.ts L38–89](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/engine.test.ts#L38-L89) | Groups, pagination, overflow, empty data and validation failures. |
+| [tests/footer-whitespace.test.ts L7–24](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/footer-whitespace.test.ts#L7-L24) | Growing rows and anchored footer. |
+| [tests/model-records.test.ts L7–23](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/model-records.test.ts#L7-L23) | Joins, sorting and filters. |
+| [tests/rectangle-shapes.test.ts L8–21](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/rectangle-shapes.test.ts#L8-L21) | Legacy shapes and default styles. |
+| [tests/font-families.test.ts L7–23](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/font-families.test.ts#L7-L23) | JSON round trip and PDF fonts, layout, serialization and widths. |
+| [Native save L312–327](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/src-tauri/src/commands/mod.rs#L312-L327) | Checks PDF header and 100 MiB bound, then prompts for a file. |
 
-## Documentation discovery investigation
+## Execution and limits
 
-The authorized reference-index search `search:doc:1:@0:20` returned one result, the approved sprint plan (`devsquad-approved/intelligentreportsstudio-net/intelligentreportsstudio-net-g27/sprints__sprint-002__PLAN.md`, artifact SHA-256 `ad099ffc7eda1da3eadb83de2b68d683585c034ee1a83768849911d5ca5c4f22`), with no continuation and no index truncation reported. The plan repeats this activity and its acceptance criteria; its `source_commit` is empty. It does not identify an authoritative TypeScript revision or supply the contents of the documentation discovery location.
+Run in a clean export of the selected commit, with Node 26.3.1 and its TypeScript support. The first run without the local engine link could not resolve the package. The successful run used the following setup from the export root with no external downloads.
 
-The supplied location was also inspected through `inventory:1`: direct filesystem inspection of its top level reported one AppleDouble name, one harness-managed directory, zero other entries and zero symlinks. This inspection did not traverse symlinks or infer contents. The managed directory is a harness artifact; its presence or managed access approval is not external evidence of an authoritative source. The separate `doc:1` index search above found only the approved sprint plan. Neither result establishes the contents of nested directories, the location's broader history, or an authoritative TypeScript source; the baseline remains unselected.
-
-## Report-to-PDF path and dependencies
-
-**Candidate static evidence; authoritative path and dependency closure unverified.** In the unpinned candidate [bridge.ts:194–198](doc:2:bridge.ts@9700:700), the `export-pdf` handler chooses `args.layout ?? layoutOf(request.project, pdfMeasureText, args)`, awaits `pdfForLayout(layout)`, then calls `native("save_pdf", { bytes: Array.from(bytes), suggestedName: layout.title })`. The [bridge cache](doc:2:bridge.ts@0:1600) constructs its entry with `bytes: pdfBytes(layout)`. When layout is not supplied, [core.ts layoutOf](doc:2:core.ts@6200:1500) calls `displayedProject(project, args)` and `compileReport(p.report, p.datasets, ...)`, passing text measurement, parameters and section heights. These retained excerpts identify a static candidate route to the native save boundary, not an observed execution or an authoritative, commit-pinned path. The native save implementation is outside the supplied scope.
-
-The unpinned [core excerpt](doc:2:core.ts@0:16384) shows `layoutOf` calling `displayedProject` and `compileReport` with report, datasets, text measurement, parameters and section heights; its `native` wrapper invokes Tauri. The [layout excerpt](doc:2:engine/layout.ts@0:4096) shows validation, imports and an approximate measurement fallback. It imports charts, table and section appearance, types, expressions and validation; their transitive dependencies and the remainder of layout compilation are unresolved. These references are not commit-pinned or proof that the excerpts belong together.
-
-The [candidate PDF adapter](doc:2:adapters/pdf.ts@0:10000) connects that cache to serialization with `bytes = buildPdf(layout).then((doc) => doc.save())`. Its imports name vendored `../vendor/pdf-lib.esm.min.js` and `lineHeight` and `reportPdfFontFamily` from `@reportstudio/mini-reports`. Its font metrics use standard Helvetica, Times and Courier variants; image sources beginning `data:image/png` use `embedPng`, and other sources use `embedJpg`, with a decode error on failure. Chart elements dynamically import `../charts/renderChart.ts`, call `chartPng` and embed the returned PNG. Clipping to report margins occurs only when margins exist. The [layout compiler](doc:2:engine/layout.ts@0:4096) imports charts, table and section appearance, types, expressions and validation; it validates inputs and falls back to `approximateMeasure` when no measurer is supplied. The [chart renderer imports](doc:2:charts/renderChart.ts@0:600) include chart colors and D3 functions; [charts/d3.ts](doc:2:charts/d3.ts@0:4096) loads `../vendor/d3.min.js` and exposes functions from `globalThis.d3`. In [renderChart.ts](doc:2:charts/renderChart.ts@10000:1253), `chartPng` serializes an SVG, loads it as an `Image`, draws to a canvas and returns `canvas.toDataURL('image/png')`. These excerpts retain candidate dependency links; bundled artifact provenance and transitive closure remain unverified.
-
-The candidate `doc:2:package.json` declares d3 7.9.0, pdf-lib 1.17.1, pdfjs-dist 6.4.299 and a local `file:engine` mini-reports dependency; `doc:2:engine/package.json` exports its `index.ts`. The runtime manifest declares `node --test tests/*.test.ts`, but prerequisites, execution and its suitability as an authoritative fixture command are unverified. These observations are static and unpinned; the manifest does not establish versions or provenance of vendored artifacts. Further transitive imports, native save, lockfile, licenses and the complete dependency closure remain unresolved.
-
-To establish the path, retain accessible source excerpts or commit-pinned links for the entry point, all calls through layout compilation and PDF generation, the adapter and the native save boundary. Trace imports and dynamic imports transitively and retain the relevant manifest and lockfile evidence for layout, fonts, images, charts and other dependencies. Identify bundled artifact provenance and licenses and verify environment requirements. Until then, neither the complete execution path nor its dependency closure is established.
-
-### Retained static call-chain evidence
-
-The following short excerpts are from the supplied unpinned candidate; byte offsets identify the inspected excerpts, not a commit. In `bridge.ts` (offsets 0 and 9700), the export handler and cache connect the entry point to the adapter:
-
-```ts
-import { pdfBytes, pdfMeasureText } from "./adapters/pdf.ts";
-// pdfForLayout, on a cache miss:
-const entry = { key, bytes: pdfBytes(layout) };
-// export-pdf:
-const layout = args.layout ?? layoutOf(request.project, pdfMeasureText, args);
-const bytes = await pdfForLayout(layout);
-const saved = await native("save_pdf", { bytes: Array.from(bytes), suggestedName: layout.title });
+```sh
+cd runtime
+mkdir -p node_modules/@reportstudio
+ln -s ../../engine node_modules/@reportstudio/mini-reports
+node --permission --allow-fs-read=.. --test --test-isolation=none tests/engine.test.ts tests/footer-whitespace.test.ts tests/model-records.test.ts tests/rectangle-shapes.test.ts tests/font-families.test.ts
 ```
 
-In `core.ts` (offset 6200), `layoutOf` calls the compiler after parameter validation:
+The 19 selected tests passed with zero failures or skips. This subset does not exercise the full native UI or chart rasterization. The design's earlier lack of source has been resolved by the owner and this revision. The observed v1 default and invalid-version rejection agree with the inspected implementation. Other discrepancies remain unassessed.
 
-```ts
-const p = displayedProject(project, args);
-const layout=compileReport(p.report, p.datasets, {
-  measureText,
-  parameters: expressionParameters(project.parameters, args.values),
-  sectionHeights: Object.fromEntries(sectionHeights(p.report)),
-  ...(args.now ? { now: new Date(args.now) } : {}),
-});
+## Additional smoke test
+
+Save the following as pdf-smoke.mjs at the export root and run `node --permission --allow-fs-read=.. ../pdf-smoke.mjs` from runtime.
+
+```js
+import {whitespaceProject} from './runtime/tests/fixtures/footerWhitespace.ts';
+import {compileReport,validateProject} from './runtime/engine/index.ts';
+import {pdfMeasureText,pdfBytes} from './runtime/adapters/pdf.ts';
+import assert from 'node:assert/strict';
+const p=whitespaceProject();
+delete p.schemaVersion;
+assert.equal(validateProject(p).schemaVersion,1);
+assert.throws(()=>validateProject({...p,schemaVersion:2}),/Unsupported report schema version/);
+const layout=compileReport(p.report,p.datasets,{measureText:pdfMeasureText});
+const bytes=await pdfBytes(layout);
+assert.equal(Buffer.from(bytes.subarray(0,5)).toString(),'%PDF-');
+console.log(layout.pages.length,bytes.length,'bytes, %PDF-');
+
 ```
 
-In `engine/layout.ts` (offset 0), imports include `./charts.ts`, `./tableAppearance.ts`, `./sectionAppearance.ts`, `./types.ts`, `./expressions.ts`, and `./validation.ts`. Its compiler begins:
+The smoke test validated legacy schema normalization, rejection of version 2 and the PDF header. Byte size records this run only. The .NET feature statuses remain unchanged.
 
-```ts
-const { report, datasets } = validateProject({
-  version: 1,
-  report: reportInput,
-  datasets: datasetsInput,
-});
-const now = options.now ?? new Date();
-const measure = options.measureText ?? approximateMeasure;
-```
+## Selected test results
 
-These excerpts show the observed static calls, including the supplied-layout bypass; they do not establish execution, the rest of compilation, native save, or a complete dependency closure. Comments above indicate omitted context.
+The lines below reproduce the test names. In the rectangle test, “table cell” refers to a grouped box whose ID is `table-cell`. It checks object identity after conversion, without exercising `.table` or `.cell` metadata. The font test checks nonempty PDF bytes. Only the separate smoke test above checks the PDF header.
 
-### Retained adapter evidence
-
-The following excerpts are from the supplied candidate `adapters/pdf.ts` (bytes 0–8199). They are unpinned; `doc:2` links above are supplementary local locators and cannot be opened by repository readers. These excerpts do not establish the identity or provenance of the candidate.
-
-```ts
-import { PDFDocument, StandardFonts, StandardFontEmbedder, rgb,
-  pushGraphicsState, popGraphicsState, rectangle, clip, endPath
-} from '../vendor/pdf-lib.esm.min.js';
-import { lineHeight, reportPdfFontFamily } from '@reportstudio/mini-reports';
-// fontName selects TimesRoman, Courier or Helvetica variants.
-export const pdfMeasureText: MeasureText = (text, style) =>
-  metrics.get(fontName(style))!.widthOfTextAtSize(text, style.fontsize) / 72;
-```
-
-```ts
-const doc = await PDFDocument.create();
-doc.setTitle(layout.title);
-// For each page:
-const sheet = doc.addPage([layout.width * 72, layout.height * 72]);
-// With layout.margins, rectangle(...), clip(), endPath() are pushed.
-// For a chart:
-const { chartPng } = await import('../charts/renderChart.ts');
-const source = await chartPng(el.chart, el.chartData ?? [], width * 2, height * 2);
-const image = await doc.embedPng(source);
-// For other image sources:
-image = await (el.src.startsWith('data:image/png')
-  ? doc.embedPng(el.src)
-  : doc.embedJpg(el.src));
-```
-
-The image branch catches decoding errors and uses the element's band and ID in the error. It caches images by source and centers an aspect-ratio-preserving fit. Shape defaults are `el.borderWidth ?? 1` and `el.borderColor ?? '#1e40af'`; a box instead uses `el.borderWidth ?? 0`. Those are adapter fallbacks, not proof that the validator accepts omitted shape fields.
-
-```ts
-const pdfCache = new WeakMap<ReportLayout, Promise<Uint8Array>>();
-// On a cache miss:
-bytes = buildPdf(layout).then((doc) => doc.save());
-pdfCache.set(layout, bytes);
-```
-
-Comments in these blocks mark omitted context rather than literal source lines.
-
-The candidate chart dependencies can also be inspected from these excerpts. `charts/renderChart.ts` (offset 0) imports `chartCategoryColor` from `./chartColors.ts` and D3 functions from `./d3.ts`. The latter contains:
-
-```ts
-import '../vendor/d3.min.js';
-export const {create,scaleBand,scaleLinear,scalePoint,axisBottom,axisLeft,line,area,pie,arc,format,schemeTableau10} = globalThis.d3;
-```
-
-The `chartPng` function in `charts/renderChart.ts` (offset 10000) calls `renderChart`, serializes its SVG with `XMLSerializer` into a `Blob`, loads the resulting object URL into an `Image`, draws it onto a canvas, and returns `canvas.toDataURL('image/png')`; the URL is revoked in `finally`. These are browser API dependencies. The full chart implementation, bundled artifact provenance, native save implementation and transitive imports remain unretained or unresolved; inaccessible links alone cannot establish them for repository readers.
-
-## Discrepancies and next evidence
-
-The design described TypeScript source as unavailable at design time; the later index supplies reviewable candidate excerpts, but does not establish their authority or revision. No behavioral comparison against authoritative documentation has been substantiated, so behavioral discrepancies remain unknown. Confirm ownership, retain immutable source and documentation evidence, and execute reproducible fixtures before selecting a baseline or claiming parity. See [JSON compatibility](json-compatibility.md) and the [feature matrix](feature-matrix.md).
+- ✔ original invoice calculations, arithmetic precedence and decimal total
+- ✔ formulas cannot execute JavaScript or access object prototypes
+- ✔ field templates, newline literals, formatting and page tokens
+- ✔ builder preserves original section order and grouping API
+- ✔ sample renders fields, category groups, final total and page numbering
+- ✔ pagination repeats group header and page footer, keeps all rows and prints total once
+- ✔ group aggregates use group rows, report total uses all invoice rows
+- ✔ long descriptions wrap and increase row height without losing content
+- ✔ empty datasets produce a valid invoice with zero total; oversized rows report an error
+- ✔ validation rejects invalid schema, nonfinite values, remote images and duplicate IDs
+- ✔ section layout preserves blank detail space and anchors report/page footers with empty data
+- ✔ resized detail is a data area rather than a giant repeated row; enlarged page footer matches designer
+- ✔ section layout paginates overflow without losing rows or duplicating final totals
+- ✔ portable font families survive JSON and use their own PDF metrics and fonts
+- ✔ growing rows consume blank footer space without shifting bottom content or editing the JSON
+- ✔ model query follows chained joins, exposes empty schemas and applies filters and sorting
+- ✔ saved parent is the default root of a model query
+- ✔ rectangles share the vector shape model, border and fill defaults
+- ✔ old standalone rectangles upgrade while table cell boxes remain unchanged
