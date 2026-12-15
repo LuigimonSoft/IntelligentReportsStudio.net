@@ -1,0 +1,19 @@
+# JSON compatibility inventory
+
+**Selected reference** · [IntelligentReportsStudio master](https://github.com/LuigimonSoft/IntelligentReportsStudio/commit/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc) · `c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc`
+
+## Schema and versions
+
+The [baseline](reference-baseline.md) identifies the test environment, exact fixture command and results. The primary schema sources are [engine/types.ts L203–215](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/types.ts#L203-L215) and [engine/validation.ts L356–372](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/validation.ts#L356-L372). Both `report.version` and the project version must equal 1. Legacy input may omit `schemaVersion`. The normalizer returns 1. The additional smoke test accepted omission and rejected 2. Support for any future migration is unknown.
+
+## Defaults and edge cases
+
+- [core.ts L76–87](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/core.ts#L76-L87) shows that `templateOnly` copies dataset rows only for `saveData === true`. Otherwise datasets retain their schema and receive empty data arrays. The source default for a missing schema version is 1.
+- [engine/validation.ts L290–318](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/validation.ts#L290-L318) rejects duplicate names, reserved names and unsupported field types. [engine/validation.ts L82–91](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/engine/validation.ts#L82-L91) validates finite page sizes, margins and content area.
+- [tests/fixtures/legacyProject.ts L8–18](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/fixtures/legacyProject.ts#L8-L18) constructs an invoice without an explicit schema version. [tests/fixtures/footerWhitespace.ts L3–24](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/fixtures/footerWhitespace.ts#L3-L24) defaults to three rows as a fixture choice. It computes footer height from the available page space. Three is not a schema default.
+- [tests/model-records.test.ts L7–24](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/model-records.test.ts#L7-L24) exercises nested joins, a null key, sorting, saved root selection and filters. [tests/engine.test.ts L45–57](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/engine.test.ts#L45-L57) checks that 90 rows survive pagination with exactly one final total.
+- [tests/rectangle-shapes.test.ts L8–21](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/rectangle-shapes.test.ts#L8-L21) exercises rectangle conversion and retention of grouped boxes, without testing table or cell metadata. [tests/font-families.test.ts L7–23](https://github.com/LuigimonSoft/IntelligentReportsStudio/blob/c579f87c93e368b5c9b5b77b0fda58ca6ad09ddc/runtime/tests/font-families.test.ts#L7-L23) exercises font-family serialization, measurements and PDF bytes.
+
+## Discrepancies and limits
+
+The earlier discovery lacked a confirmed upstream revision. The owner selected the repository recorded above. Legacy omission of schemaVersion is allowed by the validator. No incompatible version migration was demonstrated. The [feature matrix](feature-matrix.md) distinguishes source inspection from executed tests. Browser rendering, native saving and .NET equivalence remain unverified.
